@@ -24,8 +24,11 @@ input::-webkit-date-and-time-value{text-align:left}
 .salah input,.salah select{border-color:var(--merah);border-width:2px}
 .ket{margin:8px 0 0;font-size:15px;color:var(--abu);overflow-wrap:anywhere}.ket:empty{display:none}
 .ket b{color:var(--tinta)}.galat{color:var(--merah);font-weight:600}
-.scan{width:100%;height:64px;border-radius:12px;background:var(--kuning);font-weight:800;font-size:19px;display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:10px}
-.scan svg{width:30px;height:30px}
+.bar{display:grid;grid-template-columns:1fr 60px;gap:8px}.isian{position:relative}.isian input{padding-right:62px}
+#bscan{position:absolute;right:2px;top:2px;width:56px;height:48px;display:grid;place-items:center}#bscan svg{width:30px;height:30px}
+#enter{height:52px;border-radius:10px;background:#ece8db;display:grid;place-items:center}#enter svg{width:28px;height:28px}
+.tgl{position:relative}.tgl span{position:absolute;left:15px;top:14px;color:#757575;font-size:18px;line-height:24px;pointer-events:none}
+.tgl:has(span:not([hidden])) input{color:transparent}
 .qty{display:grid;grid-template-columns:60px 1fr 60px;gap:8px}
 .qty button{height:52px;border-radius:10px;background:#ece8db;font-size:28px;font-weight:700;line-height:1}
 .qty input{text-align:center;font-weight:800;font-size:22px}
@@ -58,7 +61,6 @@ dialog::backdrop{background:#1c1a14b0}dialog h2{margin:0 0 6px;font-size:22px;li
 #kam .atas,#kam .bawah{position:absolute;left:0;right:0;padding:16px}
 #kam .atas{top:env(safe-area-inset-top);text-align:center;font-weight:700;font-size:18px}
 #kam .bawah{bottom:env(safe-area-inset-bottom);display:grid;gap:10px;max-width:560px;margin:auto}
-#kam .baris{display:flex;gap:10px}#kam .baris button{flex:1}
 #kam .bawah button,#kam label{min-height:52px;border-radius:12px;background:#fff;color:var(--tinta);font-weight:700;display:grid;place-items:center;width:100%;margin:0;font-size:16px;cursor:pointer}
 #kamgagal{position:absolute;inset:0;background:#1c1a14;display:grid;align-content:center;gap:12px;padding:28px 24px 170px;text-align:center}
 #kamgagal label{background:var(--kuning);max-width:400px;margin:auto}
@@ -73,14 +75,15 @@ dialog::backdrop{background:#1c1a14b0}dialog h2{margin:0 0 6px;font-size:22px;li
   <select id="store"><option value="">Pilih toko…</option></select><p class="ket" id="email"></p></div>
 
 <form id="input" novalidate autocomplete="off">
-<div class="langkah" id="l-sku"><label for="sku">SKU barang</label>
-  <button type="button" class="scan" id="bscan"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M3 10V5a2 2 0 0 1 2-2h5M22 3h5a2 2 0 0 1 2 2v5M29 22v5a2 2 0 0 1-2 2h-5M10 29H5a2 2 0 0 1-2-2v-5M9 10v12M14 10v12M18.500 10v12M23 10v12"/></svg>Scan barcode</button>
-  <input id="sku" placeholder="atau ketik SKU di sini" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="40" enterkeyhint="next">
+<div class="langkah" id="l-sku"><label for="sku">Barcode</label>
+  <div class="bar"><div class="isian"><input id="sku" placeholder="Contoh: 9077131" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="40" enterkeyhint="next">
+    <button type="button" id="bscan" aria-label="Scan barcode dengan kamera"><svg viewBox="0 0 32 32"><path fill="currentColor" fill-rule="evenodd" d="M11.500 5h9l2.600 3.500H27A3 3 0 0 1 30 11.500V24a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V11.500a3 3 0 0 1 3-3h3.900zM16 11a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13zm0 3.200a3.300 3.300 0 1 1 0 6.600 3.300 3.300 0 0 1 0-6.600z"/></svg></button></div>
+    <button type="button" id="enter" aria-label="Lanjut"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M26 8v9H7M12 11.500L6.500 17l5.500 5.500"/></svg></button></div>
   <p class="ket" id="desk" aria-live="polite"></p></div>
 <div class="langkah" id="l-qty"><label for="qty">Qty fisik</label>
   <div class="qty"><button type="button" id="kurang" aria-label="Kurangi">−</button><input id="qty" inputmode="numeric" maxlength="6" placeholder="0"><button type="button" id="tambah" aria-label="Tambah">+</button></div></div>
 <div class="langkah" id="l-exp"><label for="exp">Tanggal expired</label>
-  <input id="exp" type="date" min="2020-01-01" max="2099-12-31"><div id="sisa" aria-live="polite"></div></div>
+  <div class="tgl"><input id="exp" type="date" min="2020-01-01" max="2099-12-31"><span id="petunjuk" hidden>Pilih tanggal</span></div><div id="sisa" aria-live="polite"></div></div>
 <p class="ket galat" id="galat" role="alert"></p>
 <button class="utama" id="simpan">Simpan</button>
 <p id="tglcek"></p>
@@ -105,7 +108,7 @@ dialog::backdrop{background:#1c1a14b0}dialog h2{margin:0 0 6px;font-size:22px;li
 <div id="kam" hidden role="dialog" aria-label="Kamera scan barcode"><video id="video" playsinline muted autoplay></video><div id="bingkai"></div>
   <div class="atas">Arahkan barcode ke dalam kotak</div>
   <div id="kamgagal" hidden><p id="kampesan"></p><label for="fotoscan">Foto barcode</label><input id="fotoscan" type="file" accept="image/*" capture="environment"></div>
-  <div class="bawah"><div class="baris"><button id="senter" hidden>Senter</button><button id="ganti" hidden>Ganti kamera</button></div><button id="tutupkam">Tutup, ketik manual</button></div></div>
+  <div class="bawah"><button id="ganti" hidden>Ganti kamera</button><button id="tutupkam">Tutup, ketik manual</button></div></div>
 
 <script src="config.js"></script><script src="zxing.js"></script><script src="scanner.js"></script>
 <script>
@@ -177,17 +180,22 @@ async function cariNama() {
   } catch { if (no === urutanSku) $("desk").textContent = "Nama barang belum bisa dimuat. Tetap bisa disimpan."; }
 }
 $("sku").oninput = () => { idKirim = null; urutanSku++; $("desk").textContent = ""; $("l-sku").classList.remove("salah"); clearTimeout(tunda); if (bersih($("sku").value).length > 4) tunda = setTimeout(cariNama, 700); };
-$("sku").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); $("qty").focus(); } };
+const lanjut = () => { if (!bersih($("sku").value)) return $("sku").focus(); clearTimeout(tunda); cariNama(); $("qty").focus(); };
+$("sku").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); lanjut(); } };
+$("enter").onclick = lanjut;
+// iPhone menampilkan kolom tanggal kosong tanpa petunjuk apa pun.
+const iphone = /iPhone|iPad/.test(navigator.userAgent), petunjuk = () => $("petunjuk").hidden = !iphone || !!$("exp").value;
 $("qty").oninput = () => { idKirim = null; $("qty").value = $("qty").value.replace(/\D/g, ""); $("l-qty").classList.remove("salah"); };
 const geser = n => { $("qty").value = Math.min(999999, Math.max(1, (+$("qty").value || 0) + n)); $("qty").oninput(); };
 $("tambah").onclick = () => geser(1); $("kurang").onclick = () => geser(-1);
 $("exp").oninput = () => {
+  petunjuk();
   idKirim = null; $("l-exp").classList.remove("salah");
   const v = $("exp").value; if (!v) return $("sisa").innerHTML = "";
   const s = selisih(v), j = jenis(s);
   $("sisa").innerHTML = `<span class="sisa ${j}">${teksSisa(s)}</span>`;
 };
-function kosongkan() { ["sku", "qty", "exp"].forEach(i => $(i).value = ""); $("desk").textContent = $("sisa").textContent = $("galat").textContent = ""; idKirim = null; urutanSku++; clearTimeout(tunda); }
+function kosongkan() { ["sku", "qty", "exp"].forEach(i => $(i).value = ""); $("desk").textContent = $("sisa").textContent = $("galat").textContent = ""; petunjuk(); idKirim = null; urutanSku++; clearTimeout(tunda); }
 
 $("input").onsubmit = e => { e.preventDefault(); kirim(); };
 async function kirim(mode) {
@@ -224,10 +232,10 @@ function tanya(judul, isi, pilihan) {
 // ---------- Kamera ----------
 async function bukaKamera() {
   try { bunyi ||= new (window.AudioContext || webkitAudioContext)(); bunyi.resume(); } catch {}
-  $("kam").hidden = false; $("kamgagal").hidden = true; $("senter").hidden = $("ganti").hidden = true; document.body.style.overflow = "hidden";
+  $("kam").hidden = false; $("kamgagal").hidden = true; $("ganti").hidden = true; document.body.style.overflow = "hidden";
   try {
     await Scanner.mulai($("video"), dapat);
-    $("senter").hidden = !Scanner.adaSenter(); $("ganti").hidden = Scanner.jumlahKamera() < 2;
+    $("ganti").hidden = Scanner.jumlahKamera() < 2;
   } catch (e) {
     $("kampesan").textContent = e.name === "NotAllowedError" ? "Kamera belum diizinkan. Buka pengaturan browser untuk situs ini, pilih Izinkan kamera, lalu coba lagi." : "Kamera tidak bisa dibuka di browser ini. Coba lewat Chrome atau Safari, atau foto barcodenya.";
     $("kamgagal").hidden = false;
@@ -242,8 +250,7 @@ function dapat(sku) {
 }
 $("bscan").onclick = bukaKamera;
 $("tutupkam").onclick = () => { tutupKamera(); $("sku").focus(); };
-$("senter").onclick = async () => { try { $("senter").textContent = await Scanner.senter() ? "Matikan senter" : "Senter"; } catch {} };
-$("ganti").onclick = async () => { try { await Scanner.ganti(); $("senter").hidden = !Scanner.adaSenter(); } catch {} };
+$("ganti").onclick = async () => { try { await Scanner.ganti(); } catch {} };
 $("fotoscan").onchange = async e => {
   const f = e.target.files[0]; e.target.value = ""; if (!f) return;
   const s = await Scanner.dariFoto(f).catch(() => "");
@@ -295,7 +302,7 @@ $("hasil").onclick = e => {
 
 $("contoh").hidden = !contoh;
 $("tglcek").textContent = `Tanggal cek otomatis: ${tgl(hariIni())}`;
-isiToko();
+isiToko(); petunjuk();
 if (!contoh) api({ action: "toko" }).then(r => { if (r.ok && r.toko.length) { toko = r.toko; batas = r.batas; isiToko(); } }).catch(() => {});
 }
 </script></body></html>
