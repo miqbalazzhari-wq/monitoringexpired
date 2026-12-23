@@ -99,7 +99,7 @@ dialog::backdrop{background:#1c1a14b0}dialog h2{margin:0 0 6px;font-size:22px;li
 </div></nav>
 
 <dialog id="ok"><svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="29" fill="#1d7a3e"/><path d="M17 31l9 9 18-20" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-  <h2>Tersimpan</h2><p id="okisi"></p><button class="utama" id="lagi">Scan barang berikutnya</button><button class="kedua" id="tutupok">Tutup</button></dialog>
+  <h2>Tersimpan</h2><p id="okisi"></p><button class="utama" id="lagi">Input barang berikutnya</button></dialog>
 <dialog id="tanya"><h2 id="tjudul"></h2><p id="tisi"></p><div id="ttombol"></div></dialog>
 
 <div id="kam" hidden role="dialog" aria-label="Kamera scan barcode"><video id="video" playsinline muted autoplay></video><div id="bingkai"></div>
@@ -210,8 +210,9 @@ async function kirim(mode) {
   } catch (err) { $("galat").textContent = err.message; }
   finally { $("simpan").disabled = $("store").disabled = $("input").inert = false; $("simpan").textContent = "Simpan"; }
 }
-$("tutupok").onclick = () => $("ok").close();
-$("lagi").onclick = () => { $("ok").close(); bukaKamera(); };
+// Kembali ke menu awal. Kamera hanya terbuka kalau tombol Scan barcode ditekan.
+$("lagi").onclick = () => $("ok").close();
+$("ok").onclose = () => scrollTo(0, 0);
 
 function tanya(judul, isi, pilihan) {
   $("tjudul").textContent = judul; $("tisi").textContent = isi; $("ttombol").replaceChildren(...pilihan.map(([t, f], i) => {
