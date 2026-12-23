@@ -132,8 +132,7 @@ dialog::backdrop{background:#1c1a14b0}dialog h2{margin:0 0 6px;font-size:22px;li
 <dialog id="tanya"><h2 id="tjudul"></h2><p id="tisi"></p><div id="ttombol"></div></dialog>
 
 <dialog id="ubah"><h2>Ubah qty</h2><p id="uisi"></p>
-  <label for="ujual">Terjual</label><div class="qty"><button type="button" id="ujkurang" aria-label="Kurangi terjual">−</button><input id="ujual" inputmode="numeric" maxlength="6" placeholder="0"><button type="button" id="ujtambah" aria-label="Tambah terjual">+</button></div>
-  <label for="usisa">Sisa qty</label><input id="usisa" inputmode="numeric" maxlength="6" style="text-align:center;font-weight:800;font-size:22px">
+  <label for="usisa">Qty sekarang</label><div class="qty"><button type="button" id="ukurang" aria-label="Kurangi">−</button><input id="usisa" inputmode="numeric" maxlength="6"><button type="button" id="utambah" aria-label="Tambah">+</button></div>
   <p class="ket galat" id="ubgalat" role="alert"></p><button class="utama" id="usimpan">Simpan</button><button class="kedua" id="ututup">Batal</button></dialog>
 <dialog id="dpi"><h2 id="djudul"></h2><p id="disi"></p><label for="dqty">DPI Quantity</label>
   <div class="qty"><button type="button" id="dkurang" aria-label="Kurangi">−</button><input id="dqty" inputmode="numeric" maxlength="6"><button type="button" id="dtambah" aria-label="Tambah">+</button></div>
@@ -505,7 +504,7 @@ $("pratinjau").onclick = async e => {
   finally { $("store").disabled = $("berkas").disabled = false; }
 };
 
-// ---------- Ubah qty (terjual) ----------
+// ---------- Ubah qty ----------
 let barangUbah;
 // Setelah pensil atau DPI tersimpan di Google Sheet, daftar di HP ikut diubah tanpa memuat ulang.
 function simpanPerubahan(x, store, hapus) {
@@ -514,17 +513,15 @@ function simpanPerubahan(x, store, hapus) {
 }
 const angka = i => $(i).value = $(i).value.replace(/\D/g, "");
 const labelUbah = () => $("usimpan").textContent = $("usisa").value !== "" && +$("usisa").value === 0 ? "Habis, hapus dari daftar" : "Simpan";
-function isiUbah() { const { x } = barangUbah; $("uisi").textContent = `${x.desk}, expired ${tgl(x.exp)}. Tercatat qty ${x.qty}.`; $("ujual").value = ""; $("usisa").value = x.qty; labelUbah(); }
+function isiUbah() { const { x } = barangUbah; $("uisi").textContent = `${x.desk}, expired ${tgl(x.exp)}. Tercatat qty ${x.qty}.`; $("usisa").value = x.qty; labelUbah(); }
 function bukaUbah(x, store) { barangUbah = { x, store }; $("ubgalat").textContent = ""; isiUbah(); $("ubah").showModal(); $("usimpan").focus(); }
-function hitungSisa() { const q = barangUbah.x.qty; if (+$("ujual").value > q) $("ujual").value = q; $("usisa").value = q - $("ujual").value; $("ubgalat").textContent = ""; labelUbah(); }
-$("ujual").oninput = () => { angka("ujual"); hitungSisa(); };
-$("ujtambah").onclick = () => { $("ujual").value = +$("ujual").value + 1; hitungSisa(); };
-$("ujkurang").onclick = () => { $("ujual").value = Math.max(0, $("ujual").value - 1); hitungSisa(); };
-$("usisa").oninput = () => { angka("usisa"); const q = barangUbah.x.qty, s = $("usisa").value; $("ujual").value = s !== "" && +s < q ? q - s : ""; $("ubgalat").textContent = ""; labelUbah(); };
+const geserQty = n => { $("usisa").value = Math.min(999999, Math.max(0, (+$("usisa").value || 0) + n)); $("usisa").oninput(); };
+$("utambah").onclick = () => geserQty(1); $("ukurang").onclick = () => geserQty(-1);
+$("usisa").oninput = () => { angka("usisa"); $("ubgalat").textContent = ""; labelUbah(); };
 $("ututup").onclick = () => $("ubah").close();
 $("usimpan").onclick = async () => {
   const { x, store } = barangUbah, isi = $("usisa").value, baru = +isi;
-  if (isi === "") return $("ubgalat").textContent = "Sisa qty belum diisi.";
+  if (isi === "") return $("ubgalat").textContent = "Qty belum diisi.";
   if (baru === x.qty) return $("ubah").close();
   const semua = [...$("ubah").querySelectorAll("button,input")]; semua.forEach(b => b.disabled = true); $("usimpan").textContent = "Menyimpan…"; $("ubgalat").textContent = "";
   try {
