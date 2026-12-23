@@ -561,6 +561,20 @@ async function kirimDpi(qty) {
 $("dsimpan").onclick = () => { const q = +$("dqty").value, m = barangDpi.x.qty; q >= 1 && q <= m ? kirimDpi(q) : $("dgalat").textContent = `Isi 1 sampai ${m}, sesuai qty barang.`; };
 $("dbatal").onclick = () => kirimDpi(0); $("dtutup").onclick = () => $("dpi").close();
 
+// ---------- Versi baru dipakai otomatis, tanpa menunggu simpanan browser habis ----------
+const VERSI = "2026-12-24.1";
+async function cekVersi() {
+  if (contoh) return;
+  try {
+    const t = await (await fetch("index.html?cek=" + Date.now(), { cache: "no-store" })).text(), v = t.match(/const VERSI = "([^"]+)"/)?.[1];
+    const sibuk = $("sku").value || $("qty").value || $("exp").value || unggahan || menunggu || !$("kam").hidden || document.querySelector("dialog[open]");
+    if (!v || v === VERSI || sibuk || sessionStorage.getItem("versi") === v) return;
+    sessionStorage.setItem("versi", v); location.replace("./?v=" + encodeURIComponent(v));
+  } catch {}
+}
+cekVersi();
+document.addEventListener("visibilitychange", () => { if (!document.hidden) cekVersi(); });
+
 $("contoh").hidden = !contoh;
 $("tglcek").textContent = `Tanggal cek otomatis: ${tgl(hariIni())}`;
 isiToko(); petunjuk();
