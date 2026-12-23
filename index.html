@@ -40,7 +40,7 @@ input::-webkit-date-and-time-value{text-align:left}
 .utama:disabled{opacity:.6}.kedua{width:100%;min-height:50px;border-radius:12px;border:1.5px solid var(--tinta);font-weight:700;margin-top:10px;padding:6px 14px;background:#fff}
 #tglcek{text-align:center;color:var(--abu);font-size:15px;margin:14px 0 0}
 nav{position:fixed;inset:auto 0 0;background:#fff;border-top:1px solid var(--garis);padding:8px 0 calc(8px + env(safe-area-inset-bottom));z-index:3}
-nav .isi{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+nav .isi{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 nav button{height:52px;border-radius:12px;font-weight:700;font-size:17px;display:flex;gap:9px;align-items:center;justify-content:center}
 nav button[aria-current=page]{background:var(--kuning)}nav svg{width:22px;height:22px}
 .saring{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
@@ -54,7 +54,12 @@ nav button[aria-current=page]{background:var(--kuning)}nav svg{width:22px;height
 .det .tg{font-size:18px}.det .nm{color:var(--tinta);overflow-wrap:anywhere}.det button{min-height:44px;padding:0 14px;border:1.5px solid #a8a392;border-radius:9px;font-weight:700;font-size:15px;margin-top:8px;background:#fff}
 .det .aksi{display:flex;flex-wrap:wrap;gap:8px}.det .aksi button{flex:1;max-width:150px}.det .aksi [data-a=dpi]{background:var(--tinta);color:#fff;border-color:var(--tinta)}
 .det .tandadpi{display:inline-block;background:#d5e6f7;color:#0f3d6b;font-weight:700;border-radius:7px;padding:3px 9px;margin-top:6px}
-#dpi label{margin-top:14px}.kosong{text-align:center;padding:36px 20px;color:var(--abu)}
+#dpi label{margin-top:14px}.pilih{display:flex;align-items:center;justify-content:center;gap:12px;min-height:60px;border-radius:12px;background:var(--tinta);color:#fff;font-weight:800;font-size:18px;cursor:pointer;margin:0}.pilih svg{width:26px;height:26px}
+#berkas{position:absolute;opacity:0;width:1px;height:1px}#berkas:focus-visible+.pilih{outline:3px solid #1666c9;outline-offset:2px}
+.format{width:100%;border-collapse:collapse;margin-top:6px;text-align:center}.format td,.format th{border:1px solid var(--garis);padding:7px 4px;font-size:15px}.format th{background:#f0ede3;font-weight:600}.format td{font-weight:700}
+.brs{background:#fff;border-radius:12px;padding:10px 12px;margin-top:8px}.brs strong,.brs span{display:block;overflow-wrap:anywhere}.brs span{font-size:15px;color:var(--abu)}.brs .sisa{display:inline-block;margin:5px 0 0;color:#125a2b}.brs .sisa.dekat{color:#5a3d00}.brs .sisa.lewat{color:#8d120d}
+.masalah{background:#fbd5d2;color:#8d120d;border-radius:12px;padding:12px 14px;margin-top:12px}.masalah b,.masalah span{display:block;overflow-wrap:anywhere}.masalah span{font-size:15px;margin-top:4px}
+.kosong{text-align:center;padding:36px 20px;color:var(--abu)}
 dialog{border:0;border-radius:18px;padding:22px;width:min(420px,calc(100% - 32px));color:inherit}
 dialog::backdrop{background:#1c1a14b0}dialog h2{margin:0 0 6px;font-size:22px;line-height:1.2}dialog p{margin:0 0 6px;overflow-wrap:anywhere}
 #ok h2{color:var(--hijau)}#ok svg{width:58px;height:58px;display:block;margin:0 auto 10px}#ok{text-align:center}
@@ -98,11 +103,20 @@ dialog::backdrop{background:#1c1a14b0}dialog h2{margin:0 0 6px;font-size:22px;li
   <input id="cari" type="search" placeholder="Cari SKU atau nama barang" aria-label="Cari SKU atau nama barang">
   <div id="hasil" aria-live="polite"></div>
 </section>
+<section id="upload" hidden>
+  <div class="langkah"><p class="judul" style="margin-top:0">File Excel atau Notepad</p>
+    <input id="berkas" type="file" accept=".txt,.csv,.xlsx,text/plain,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"><label class="pilih" for="berkas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg><span>Pilih file</span></label>
+    <p class="ket" style="margin-top:14px">Urutan isi file:</p>
+    <table class="format"><tr><th>A: Tanggal expired</th><th>B: SKU</th><th>C: Qty</th></tr><tr><td>01082027</td><td>9077131</td><td>10</td></tr></table>
+    <p class="ket">01082027 artinya 1 Agustus 2027. Di Notepad dipisah koma: <b>01082027,9077131,10</b></p></div>
+  <div id="pratinjau" aria-live="polite"></div>
+</section>
 </main>
 
 <nav><div class="isi">
-<button id="n-input" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Input barang</button>
-<button id="n-daftar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>Lihat daftar</button>
+<button id="n-input" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Input</button>
+<button id="n-upload"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M4 16v4h16v-4"/></svg>Upload</button>
+<button id="n-daftar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>Daftar</button>
 </div></nav>
 
 <dialog id="ok"><svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="29" fill="#1d7a3e"/><path d="M17 31l9 9 18-20" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -147,6 +161,12 @@ async function apiContoh(d) {
     return { ok: true, sku: d.sku, desk, qty, exp: d.exp, sisa: selisih(d.exp) };
   }
   if (d.action === "dpi") { const s = isiContoh.find(x => x.sku === d.sku && x.exp === d.exp); s.dpi = d.qty > 0; s.dpiQty = d.qty; return { ok: true, dpi: s.dpi, dpiQty: d.qty }; }
+  if (d.action === "impor") {
+    const cari = r => isiContoh.find(x => x.sku === r[0] && x.exp === r[1]), nama = r => isiContoh.find(x => x.sku === r[0])?.desk || "";
+    if (d.mode === "cek") return { ok: true, data: d.data.map(r => ({ desk: nama(r), qtyLama: cari(r)?.qty || 0 })) };
+    let baru = 0; d.data.forEach(r => { const s = cari(r); s ? s.qty = d.mode === "tambah" ? s.qty + r[2] : r[2] : (baru++, isiContoh.push({ sku: r[0], desk: nama(r) || "TIDAK ADA DI DATA MASTER", qty: r[2], exp: r[1] })); });
+    return { ok: true, baru, ubah: d.data.length - baru };
+  }
   if (d.action === "hapus") { const i = isiContoh.findIndex(x => x.sku === d.sku && x.exp === d.exp); if (i >= 0) isiContoh.splice(i, 1); }
   return { ok: true };
 }
@@ -156,7 +176,9 @@ async function api(d, kirim) {
   try {
     const r = kirim ? await fetch(API, { method: "POST", body: JSON.stringify(d), signal: stop.signal })
       : await fetch(API + "?" + new URLSearchParams(d), { cache: "no-store", signal: stop.signal });
-    return await r.json();
+    const j = await r.json();
+    if (/Perintah tidak dikenal/.test(j.pesan)) j.pesan = "Kode Apps Script belum versi terbaru. Pasang Code.gs yang baru, lalu Deploy dengan New version.";
+    return j;
   } catch { throw new Error("Tidak tersambung. Cek internet lalu coba lagi."); }
   finally { clearTimeout(jam); }
 }
@@ -172,7 +194,7 @@ function tampilEmail() {
   const t = toko.find(t => t.kode === $("store").value);
   $("email").innerHTML = t ? `Email pengingat: <b>${aman(t.email)}</b>` : "";
 }
-$("store").onchange = () => { ingat.set("store", $("store").value); $("l-store").classList.remove("salah"); idKirim = null; tampilEmail(); if (halaman === "daftar") muat(); };
+$("store").onchange = () => { ingat.set("store", $("store").value); $("l-store").classList.remove("salah"); idKirim = null; tampilEmail(); if (halaman === "daftar") muat(); if (halaman === "upload" && unggahan) periksa(); };
 
 // ---------- Form ----------
 const bersih = s => s.toUpperCase().replace(/[^A-Z0-9\-._\/]/g, "");
@@ -223,12 +245,12 @@ async function kirim(mode) {
       [`Tambahkan, jadi ${r.qtyLama + d.qty}`, () => kirim("tambah")], [`Ganti, jadi ${d.qty}`, () => kirim("ganti")], ["Batal"]]);
     if (!r.ok) throw new Error(r.pesan || "Gagal menyimpan.");
     $("okisi").innerHTML = `<b>${aman(r.desk)}</b><br>SKU ${aman(r.sku)}, qty ${r.qty}<br>Expired ${tgl(r.exp)}<br><span class="sisa ${jenis(r.sisa)}">${teksSisa(r.sisa)}</span>`;
-    kosongkan(); $("ok").showModal();
+    kosongkan(); $("lagi").textContent = "Input barang berikutnya"; $("ok").showModal();
   } catch (err) { $("galat").textContent = err.message; }
   finally { $("simpan").disabled = $("store").disabled = $("input").inert = false; $("simpan").textContent = "Simpan"; }
 }
 // Kembali ke menu awal. Kamera hanya terbuka kalau tombol Scan barcode ditekan.
-$("lagi").onclick = () => $("ok").close();
+$("lagi").onclick = () => { $("ok").close(); if (halaman === "upload") pindah("daftar"); };
 $("ok").onclose = () => scrollTo(0, 0);
 
 function tanya(judul, isi, pilihan) {
@@ -269,12 +291,12 @@ document.addEventListener("visibilitychange", () => { if (document.hidden && !$(
 
 // ---------- Daftar ----------
 function pindah(h) {
-  halaman = h; $("input").hidden = h !== "input"; $("daftar").hidden = h !== "daftar";
-  for (const x of ["input", "daftar"]) h === x ? $("n-" + x).setAttribute("aria-current", "page") : $("n-" + x).removeAttribute("aria-current");
-  $("sub").textContent = h === "input" ? "Catat barang yang punya tanggal expired" : "Yang paling dekat expired ada di atas";
+  halaman = h; $("input").hidden = h !== "input"; $("daftar").hidden = h !== "daftar"; $("upload").hidden = h !== "upload";
+  for (const x of ["input", "upload", "daftar"]) h === x ? $("n-" + x).setAttribute("aria-current", "page") : $("n-" + x).removeAttribute("aria-current");
+  $("sub").textContent = h === "input" ? "Catat barang yang punya tanggal expired" : h === "upload" ? "Masukkan banyak barang sekaligus dari file" : "Yang paling dekat expired ada di atas";
   scrollTo(0, 0); if (h === "daftar") muat();
 }
-$("n-input").onclick = () => pindah("input"); $("n-daftar").onclick = () => pindah("daftar");
+$("n-upload").onclick = () => pindah("upload"); $("n-input").onclick = () => pindah("input"); $("n-daftar").onclick = () => pindah("daftar");
 async function muat() {
   const store = $("store").value, no = ++urutanList; data = [];
   $("saring").hidden = $("cari").hidden = true;
@@ -308,6 +330,125 @@ $("hasil").onclick = e => {
     try { const r = await api({ action: "hapus", store, sku: x.sku, exp: x.exp }, true); if (!r.ok) throw new Error(r.pesan); if (store === $("store").value) { data = data.filter(y => y !== x); gambar(); } }
     catch (err) { tanya("Belum terhapus", err.message, [["Tutup"]]); }
   }], ["Batal"]]);
+};
+
+// ---------- Upload file ----------
+let unggahan = null, urutanCek = 0;
+const isoTanggal = (h, b, t) => { const d = new Date(Date.UTC(t, b - 1, h)); return t >= 2020 && t <= 2099 && d.getUTCDate() === h && d.getUTCMonth() === b - 1 ? d.toISOString().slice(0, 10) : ""; };
+// 01082027 = 1 Agustus 2027. Excel sering membuang angka 0 di depan (1082027) atau menyimpannya sebagai nomor tanggal.
+function bacaTanggal(v) {
+  v = String(v ?? "").trim(); let m;
+  if (/^\d{7,8}$/.test(v)) { v = v.padStart(8, "0"); return isoTanggal(+v.slice(0, 2), +v.slice(2, 4), +v.slice(4)); }
+  if (m = v.match(/^(\d{1,2})[\/.\- ](\d{1,2})[\/.\- ](\d{4})$/)) return isoTanggal(+m[1], +m[2], +m[3]);
+  if (m = v.match(/^(\d{4})-(\d{2})-(\d{2})/)) return isoTanggal(+m[3], +m[2], +m[1]);
+  if (/^\d{5}(\.\d+)?$/.test(v)) { const d = new Date(Date.UTC(1899, 11, 30) + Math.floor(+v) * 864e5); return isoTanggal(d.getUTCDate(), d.getUTCMonth() + 1, d.getUTCFullYear()); }
+  return "";
+}
+async function barisExcel(file) {
+  const b = new Uint8Array(await file.arrayBuffer()), v = new DataView(b.buffer), isi = {};
+  if (b[0] !== 0x50 || b[1] !== 0x4b) throw new Error("File Excel ini format lama. Di Excel pilih Save As, lalu .xlsx.");
+  if (!("DecompressionStream" in window)) throw new Error("HP ini belum bisa membaca Excel. Simpan sebagai .csv atau .txt, lalu upload lagi.");
+  let e = b.length - 22; while (e >= 0 && v.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw new Error("File Excel rusak atau belum selesai diunduh.");
+  let p = v.getUint32(e + 16, true);
+  for (let n = v.getUint16(e + 10, true); n--;) {
+    const cara = v.getUint16(p + 10, true), besar = v.getUint32(p + 20, true), pn = v.getUint16(p + 28, true), awal = v.getUint32(p + 42, true);
+    const nama = new TextDecoder().decode(b.subarray(p + 46, p + 46 + pn));
+    isi[nama] = async () => {
+      const m = awal + 30 + v.getUint16(awal + 26, true) + v.getUint16(awal + 28, true), d = b.subarray(m, m + besar);
+      const t = cara ? await new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text() : new TextDecoder().decode(d);
+      return new DOMParser().parseFromString(t, "application/xml");
+    };
+    p += 46 + pn + v.getUint16(p + 30, true) + v.getUint16(p + 32, true);
+  }
+  const semua = (x, t) => [...x.getElementsByTagNameNS("*", t)], teks = x => semua(x, "t").filter(t => t.parentNode.localName !== "rPh").map(t => t.textContent).join("");
+  const kamus = isi["xl/sharedStrings.xml"] ? semua(await isi["xl/sharedStrings.xml"](), "si").map(teks) : [];
+  // Sheet pertama sesuai urutan tab di Excel.
+  let jalur = "xl/worksheets/sheet1.xml";
+  if (isi["xl/workbook.xml"] && isi["xl/_rels/workbook.xml.rels"]) {
+    const id = [...semua(await isi["xl/workbook.xml"](), "sheet")[0].attributes].find(a => a.localName === "id" && a.prefix)?.value;
+    const t = semua(await isi["xl/_rels/workbook.xml.rels"](), "Relationship").find(r => r.getAttribute("Id") === id)?.getAttribute("Target");
+    if (t) jalur = t[0] === "/" ? t.slice(1) : "xl/" + t;
+  }
+  if (!isi[jalur]) throw new Error("Sheet pertama di file Excel tidak ditemukan.");
+  return semua(await isi[jalur](), "row").map((r, i) => {
+    const k = ["", "", ""]; let ke = 0;
+    for (const c of semua(r, "c")) {
+      const huruf = (c.getAttribute("r") || "").replace(/\d/g, ""), j = huruf ? "ABC".indexOf(huruf) : ke; ke++;
+      if (huruf.length > 1 || j < 0 || j > 2) continue;
+      const jenisSel = c.getAttribute("t"), nilai = semua(c, "v")[0]?.textContent ?? "";
+      k[j] = jenisSel === "s" ? kamus[+nilai] ?? "" : jenisSel === "inlineStr" ? teks(c) : jenisSel === "str" || nilai === "" || isNaN(nilai) ? nilai : String(+nilai);
+    }
+    return { no: +r.getAttribute("r") || i + 1, k };
+  });
+}
+async function barisTeks(file) {
+  const b = new Uint8Array(await file.arrayBuffer());
+  const t = new TextDecoder(b[0] === 0xff && b[1] === 0xfe ? "utf-16le" : b[0] === 0xfe && b[1] === 0xff ? "utf-16be" : "utf-8").decode(b);
+  return t.split(/\r\n|\n|\r/).map((x, i) => ({ no: i + 1, k: x.trim().split(/[,;\t|]/.test(x.trim()) ? /\s*[,;\t|]\s*/ : /\s+/).map(s => s.replace(/^"|"$/g, "")) }));
+}
+function susun(baris) {
+  const peta = new Map(), salah = []; let pertama = true;
+  for (const { no, k } of baris) {
+    if (!k.slice(0, 3).some(x => String(x).trim())) continue;
+    const exp = bacaTanggal(k[0]), sku = bersih(String(k[1] ?? "")), qty = Number(String(k[2] ?? "").trim() || NaN), judul = pertama && !/\d/.test(k[0]) && !/\d/.test(k[2] ?? "");
+    pertama = false; if (judul) continue;
+    const kurang = [!exp && `tanggal "${k[0] || "kosong"}"`, !sku && "SKU kosong", !(qty >= 1 && qty <= 999999 && Number.isInteger(qty)) && `qty "${k[2] || "kosong"}"`].filter(Boolean);
+    if (kurang.length) { salah.push(`Baris ${no}: ${kurang.join(", ")}`); continue; }
+    const kunci = sku + "|" + exp, a = peta.get(kunci);
+    a ? (a.qty += qty, a.gabung++) : peta.set(kunci, { sku, exp, qty, gabung: 1 });
+  }
+  return { data: [...peta.values()].sort((a, b) => a.exp < b.exp ? -1 : 1), salah };
+}
+$("berkas").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  unggahan = null; urutanCek++; $("pratinjau").innerHTML = `<p class="kosong">Membaca file…</p>`;
+  try {
+    if (/\.xls$/i.test(f.name)) throw new Error("File Excel ini format lama. Di Excel pilih Save As, lalu .xlsx.");
+    const h = susun(await (/\.xls[xm]$/i.test(f.name) ? barisExcel(f) : barisTeks(f)));
+    if (!h.data.length && !h.salah.length) throw new Error("File ini kosong.");
+    if (h.data.length > 2000) throw new Error(`File berisi ${h.data.length} barang. Maksimal 2000 sekali upload, bagi menjadi beberapa file.`);
+    unggahan = { ...h, nama: f.name, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 10) };
+    periksa();
+  } catch (err) { $("pratinjau").innerHTML = `<div class="masalah"><b>File belum bisa dipakai</b><span>${aman(err.message)}</span></div>`; }
+};
+const kotakSalah = u => u.salah.length ? `<div class="masalah"><b>${u.salah.length} baris bermasalah, tidak ikut disimpan</b>${u.salah.slice(0, 10).map(s => `<span>${aman(s)}</span>`).join("")}${u.salah.length > 10 ? `<span>dan ${u.salah.length - 10} baris lain</span>` : ""}</div>` : "";
+async function periksa() {
+  const u = unggahan, store = $("store").value, no = ++urutanCek;
+  if (!u.data.length) return $("pratinjau").innerHTML = kotakSalah(u);
+  if (!store) { $("l-store").classList.add("salah"); $("l-store").scrollIntoView({ block: "center" }); return $("pratinjau").innerHTML = `<p class="kosong">File ${aman(u.nama)} sudah terbaca. Pilih kode store di atas dulu.</p>`; }
+  $("pratinjau").innerHTML = `<p class="kosong">Mencocokkan dengan data master…</p>`;
+  try {
+    const r = await api({ action: "impor", mode: "cek", store, data: u.data.map(x => [x.sku, x.exp, x.qty]) }, true);
+    if (no !== urutanCek) return;
+    if (!r.ok) throw new Error(r.pesan);
+    const n = u.data.length, ada = r.data.filter(x => x.qtyLama).length, asing = r.data.filter(x => !x.desk).length;
+    $("pratinjau").innerHTML = kotakSalah(u) + `<div class="langkah"><p class="judul" style="margin:0">${n} barang untuk toko ${aman(store)}</p><p class="ket">${aman(u.nama)}${asing ? `. <b>${asing} SKU tidak ada di data master.</b>` : ""}${ada ? `. <b>${ada} barang sudah tercatat</b> dengan tanggal yang sama.` : ""}</p>`
+      + (ada ? `<button class="utama" data-m="tambah">Simpan ke ${aman(store)}, qty ditambah</button><button class="kedua" data-m="ganti">Simpan ke ${aman(store)}, qty diganti</button>` : `<button class="utama" data-m="tambah">Simpan ${n} barang ke ${aman(store)}</button>`)
+      + `<button class="kedua" data-m="">Batal</button><p class="ket galat" id="ugalat" role="alert"></p></div>`
+      + u.data.slice(0, 100).map((x, i) => { const s = selisih(x.exp), c = r.data[i]; return `<div class="brs"><strong>${c.desk ? aman(c.desk) : "Tidak ada di data master"}</strong><span>SKU ${aman(x.sku)}, qty ${x.qty}${x.gabung > 1 ? ` (gabungan ${x.gabung} baris)` : ""}</span><span>Expired ${tgl(x.exp)}${c.qtyLama ? `, sudah tercatat qty ${+c.qtyLama}` : ""}</span><span class="sisa ${jenis(s)}">${teksSisa(s)}</span></div>`; }).join("")
+      + (n > 100 ? `<p class="kosong">Menampilkan 100 dari ${n} barang. Semuanya ikut disimpan.</p>` : "");
+  } catch (err) {
+    if (no !== urutanCek) return;
+    $("pratinjau").innerHTML = `<div class="masalah"><b>Belum bisa diperiksa</b><span>${aman(err.message)}</span></div><button class="kedua" data-m="ulang">Coba lagi</button>`;
+  }
+}
+$("pratinjau").onclick = async e => {
+  const t = e.target.closest("[data-m]"), u = unggahan; if (!t || !u) return;
+  const mode = t.dataset.m, store = $("store").value;
+  if (mode === "ulang") return periksa();
+  if (!mode) { unggahan = null; return $("pratinjau").innerHTML = ""; }
+  const semua = [...$("pratinjau").querySelectorAll("button")], tulisan = t.textContent;
+  semua.forEach(b => b.disabled = true); $("store").disabled = $("berkas").disabled = true; t.textContent = "Menyimpan…"; $("ugalat").textContent = "";
+  try {
+    // Nomor kiriman tetap sama saat dicoba ulang, sehingga file tidak masuk dua kali.
+    const r = await api({ action: "impor", mode, store, id: u.id + store, data: u.data.map(x => [x.sku, x.exp, x.qty]) }, true);
+    if (!r.ok) throw new Error(r.pesan);
+    unggahan = null; $("pratinjau").innerHTML = "";
+    $("okisi").innerHTML = `<b>${r.baru + r.ubah} barang masuk ke toko ${aman(store)}</b><br>${r.baru} barang baru${r.ubah ? `, ${r.ubah} barang diperbarui qty-nya` : ""}`;
+    $("lagi").textContent = "Lihat daftar"; $("ok").showModal();
+  } catch (err) { $("ugalat").textContent = err.message; semua.forEach(b => b.disabled = false); t.textContent = tulisan; }
+  finally { $("store").disabled = $("berkas").disabled = false; }
 };
 
 // ---------- DPI ----------
