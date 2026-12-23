@@ -43,6 +43,7 @@ input::-webkit-date-and-time-value{text-align:left}
 .utama{width:100%;min-height:58px;border-radius:12px;background:var(--tinta);color:#fff;font-weight:800;font-size:19px;margin-top:16px;padding:8px 14px}
 .utama:disabled{opacity:.6}.kedua{width:100%;min-height:50px;border-radius:12px;border:1.5px solid var(--tinta);font-weight:700;margin-top:10px;padding:6px 14px;background:#fff}
 #tglcek{text-align:center;color:var(--abu);font-size:15px;margin:14px 0 0}
+#lambat{position:fixed;left:16px;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));max-width:528px;margin:0 auto;background:var(--tinta);color:#fff;text-align:center;border-radius:10px;padding:10px;z-index:4}
 nav{position:fixed;inset:auto 0 0;background:#fff;border-top:1px solid var(--garis);padding:8px 0 calc(8px + env(safe-area-inset-bottom));z-index:3}
 nav .isi{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 nav button{height:52px;border-radius:12px;font-weight:700;font-size:17px;display:flex;gap:9px;align-items:center;justify-content:center}
@@ -106,7 +107,8 @@ dialog::backdrop{background:#1c1a14b0}dialog h2{margin:0 0 6px;font-size:22px;li
 <section id="daftar" hidden>
   <div class="saring" id="saring"></div>
   <input id="cari" type="search" placeholder="Cari SKU atau nama barang" aria-label="Cari SKU atau nama barang">
-  <div id="hasil" aria-live="polite"></div>
+  <p id="segar" class="ket" role="status" hidden></p>
+  <div id="hasil"></div>
 </section>
 <section id="upload" hidden>
   <div class="langkah"><p class="judul" style="margin-top:0">File Excel atau Notepad</p>
@@ -118,6 +120,7 @@ dialog::backdrop{background:#1c1a14b0}dialog h2{margin:0 0 6px;font-size:22px;li
 </section>
 </main>
 
+<p id="lambat" role="status" hidden>Google sedang lambat, mohon tunggu…</p>
 <nav><div class="isi">
 <button id="n-input" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Input</button>
 <button id="n-upload"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M4 16v4h16v-4"/></svg>Upload</button>
@@ -179,18 +182,45 @@ async function apiContoh(d) {
   if (d.action === "hapus") { const i = isiContoh.findIndex(x => x.sku === d.sku && x.exp === d.exp); if (i >= 0) isiContoh.splice(i, 1); }
   return { ok: true };
 }
-async function api(d, kirim) {
+let menunggu = 0;
+async function api(d, kirim, diam) {
   if (contoh) return apiContoh(d);
-  const stop = new AbortController(), jam = setTimeout(() => stop.abort(), 40000);
+  const stop = new AbortController(), jam = setTimeout(() => stop.abort(), 60000), lambat = diam ? 0 : setTimeout(() => $("lambat").hidden = false, 7000); if (!diam) menunggu++;
   try {
     const r = kirim ? await fetch(API, { method: "POST", body: JSON.stringify(d), signal: stop.signal })
       : await fetch(API + "?" + new URLSearchParams(d), { cache: "no-store", signal: stop.signal });
     const j = await r.json();
     if (/Perintah tidak dikenal/.test(j.pesan)) j.pesan = "Kode Apps Script belum versi terbaru. Pasang Code.gs yang baru, lalu Deploy dengan New version.";
     return j;
-  } catch { throw new Error("Tidak tersambung. Cek internet lalu coba lagi."); }
-  finally { clearTimeout(jam); }
+  } catch { throw new Error(stop.signal.aborted ? "Google terlalu lama menjawab. Tekan lagi, data tidak akan tercatat dua kali." : "Tidak tersambung. Cek internet lalu coba lagi."); }
+  finally { clearTimeout(jam); clearTimeout(lambat); if (!diam && !--menunggu) $("lambat").hidden = true; }
 }
+
+// ---------- Ingatan di HP: daftar dan nama barang tampil langsung, lalu diperbarui diam-diam ----------
+const bacaIngatan = (k, kosong) => { try { return JSON.parse(ingat.get(k)) ?? kosong; } catch { return kosong; } };
+let ubahan = 0, namaBarang = bacaIngatan("nama", {});
+const daftarHP = store => bacaIngatan("daftar_" + store, null);
+const sisakan = l => l.map(x => ({ ...x, sisa: selisih(x.exp) })).sort((a, b) => a.sisa - b.sisa);
+function ingatNama(l) {
+  let baru = false;
+  for (const x of l) if (x.desk && !/^TIDAK ADA/.test(x.desk) && namaBarang[x.sku] !== x.desk) { namaBarang[x.sku] = x.desk; baru = true; }
+  if (!baru) return;
+  const k = Object.keys(namaBarang); if (k.length > 3000) namaBarang = Object.fromEntries(k.slice(-2000).map(i => [i, namaBarang[i]]));
+  ingat.set("nama", JSON.stringify(namaBarang));
+}
+function ingatDaftar(store, l) { ingat.set("daftar_" + store, JSON.stringify(l.map(({ sisa, ...x }) => x))); ingatNama(l); }
+const catatUbahan = (store, l) => { ubahan++; if (l) ingatDaftar(store, l); };
+const berjalan = {};
+// Daftar yang diminta sebelum ada perubahan tidak dipakai, supaya barang yang baru dihapus tidak muncul lagi.
+function ambilDaftar(store) {
+  const kunci = store + ubahan, saat = ubahan;
+  return berjalan[kunci] ||= api({ action: "list", store }, false, !!daftarHP(store) || halaman !== "daftar").then(r => {
+    if (!r.ok) throw new Error(r.pesan);
+    if (saat !== ubahan) return ambilDaftar(store);
+    batas = r.batas || batas; ingatDaftar(store, r.data); return r.data;
+  }).finally(() => delete berjalan[kunci]);
+}
+const siapkanDaftar = () => { const s = $("store").value; if (s) ambilDaftar(s).catch(() => {}); };
 
 // ---------- Toko ----------
 function isiToko() {
@@ -203,7 +233,7 @@ function tampilEmail() {
   const t = toko.find(t => t.kode === $("store").value);
   $("email").innerHTML = t ? `Email pengingat: <b>${aman(t.email)}</b>` : "";
 }
-$("store").onchange = () => { ingat.set("store", $("store").value); $("l-store").classList.remove("salah"); idKirim = null; tampilEmail(); if (halaman === "daftar") muat(); if (halaman === "upload" && unggahan) periksa(); };
+$("store").onchange = () => { ingat.set("store", $("store").value); $("l-store").classList.remove("salah"); idKirim = null; tampilEmail(); halaman === "daftar" ? muat() : siapkanDaftar(); if (halaman === "upload" && unggahan) periksa(); };
 
 // ---------- Form ----------
 const bersih = s => s.toUpperCase().replace(/[^A-Z0-9\-._\/]/g, "");
@@ -211,15 +241,17 @@ let tunda;
 async function cariNama() {
   const sku = bersih($("sku").value), no = ++urutanSku;
   if (!sku) return $("desk").textContent = "";
+  if (Object.hasOwn(namaBarang, sku)) return $("desk").innerHTML = `<b>${aman(namaBarang[sku])}</b>`;
   $("desk").textContent = "Mencari nama barang…";
   try {
     const r = await api({ action: "sku", sku });
     if (no !== urutanSku) return;
     if (!r.ok) throw new Error(r.pesan);
+    ingatNama([{ sku, desk: r.desk }]);
     $("desk").innerHTML = r.desk ? `<b>${aman(r.desk)}</b>` : "SKU ini tidak ada di data master. Cek lagi angkanya; tetap bisa disimpan.";
   } catch { if (no === urutanSku) $("desk").textContent = "Nama barang belum bisa dimuat. Tetap bisa disimpan."; }
 }
-$("sku").oninput = () => { idKirim = null; urutanSku++; $("desk").textContent = ""; $("l-sku").classList.remove("salah"); clearTimeout(tunda); if (bersih($("sku").value).length > 4) tunda = setTimeout(cariNama, 700); };
+$("sku").oninput = () => { idKirim = null; urutanSku++; $("desk").textContent = ""; $("l-sku").classList.remove("salah"); clearTimeout(tunda); if (bersih($("sku").value).length > 4) tunda = setTimeout(cariNama, Object.hasOwn(namaBarang, bersih($("sku").value)) ? 0 : 400); };
 const lanjut = () => { if (!bersih($("sku").value)) return $("sku").focus(); clearTimeout(tunda); cariNama(); $("qty").focus(); };
 $("sku").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); lanjut(); } };
 $("enter").onclick = lanjut;
@@ -245,15 +277,21 @@ async function kirim(mode) {
   if (kurang.length) { $("galat").textContent = "Belum diisi: " + kurang.map(k => k[2]).join(", ") + "."; $("l-" + kurang[0][0]).scrollIntoView({ block: "center" }); return; }
   $("galat").textContent = "";
   if (mode) d.mode = mode;
+  const sudahAda = q => tanya("Barang ini sudah tercatat", `SKU ${d.sku} dengan expired ${tgl(d.exp)} sudah ada, qty ${q}.`, [
+    [`Tambahkan, jadi ${q + d.qty}`, () => kirim("tambah")], [`Ganti, jadi ${d.qty}`, () => kirim("ganti")], ["Batal"]]);
+  const lama = !mode && daftarHP(d.store)?.find(x => x.sku === d.sku && x.exp === d.exp);
+  if (lama) return sudahAda(lama.qty);
   // Nomor kiriman dipakai lagi saat mencoba ulang, sehingga data tidak tercatat dua kali.
   d.id = idKirim ||= Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
   $("simpan").disabled = true; $("simpan").textContent = "Menyimpan…"; $("input").inert = $("store").disabled = true;
   try {
     const r = await api(d, true);
-    if (r.sudahAda) return tanya("Barang ini sudah tercatat", `SKU ${d.sku} dengan expired ${tgl(d.exp)} sudah ada, qty ${r.qtyLama}.`, [
-      [`Tambahkan, jadi ${r.qtyLama + d.qty}`, () => kirim("tambah")], [`Ganti, jadi ${d.qty}`, () => kirim("ganti")], ["Batal"]]);
+    if (r.sudahAda) return sudahAda(r.qtyLama);
     if (!r.ok) throw new Error(r.pesan || "Gagal menyimpan.");
     $("okisi").innerHTML = `<b>${aman(r.desk)}</b><br>SKU ${aman(r.sku)}, qty ${r.qty}<br>Expired ${tgl(r.exp)}<br><span class="sisa ${jenis(r.sisa)}">${teksSisa(r.sisa)}</span>`;
+    const l = daftarHP(d.store), x = l?.find(x => x.sku === r.sku && x.exp === r.exp);
+    if (x) { x.qty = r.qty; if (x.dpi && r.qty > x.dpiQty) x.dpi = false; } else l?.push({ sku: r.sku, desk: r.desk, qty: r.qty, exp: r.exp, dpi: false, dpiQty: 0 });
+    catatUbahan(d.store, l);
     kosongkan(); $("lagi").textContent = "Input barang berikutnya"; $("ok").showModal();
   } catch (err) { $("galat").textContent = err.message; }
   finally { $("simpan").disabled = $("store").disabled = $("input").inert = false; $("simpan").textContent = "Simpan"; }
@@ -296,7 +334,7 @@ $("fotoscan").onchange = async e => {
   const s = await Scanner.dariFoto(f).catch(() => "");
   s ? dapat(s) : $("kampesan").textContent = "Barcode di foto belum terbaca. Foto lebih dekat dan terang, atau ketik manual.";
 };
-document.addEventListener("visibilitychange", () => { if (document.hidden && !$("kam").hidden) tutupKamera(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) halaman === "daftar" && !document.querySelector("dialog[open]") ? muat() : siapkanDaftar(); if (document.hidden && !$("kam").hidden) tutupKamera(); });
 
 // ---------- Daftar ----------
 function pindah(h) {
@@ -306,21 +344,27 @@ function pindah(h) {
   scrollTo(0, 0); if (h === "daftar") muat();
 }
 $("n-upload").onclick = () => pindah("upload"); $("n-input").onclick = () => pindah("input"); $("n-daftar").onclick = () => pindah("daftar");
+let tundaMuat = false;
+const pesanDaftar = t => { $("segar").textContent = t; $("segar").hidden = !t; };
 async function muat() {
-  const store = $("store").value, no = ++urutanList; data = [];
-  $("saring").hidden = $("cari").hidden = true;
-  if (!store) return $("hasil").innerHTML = `<p class="kosong">Pilih kode store dulu di atas.</p>`;
-  $("hasil").innerHTML = `<p class="kosong">Memuat daftar…</p>`;
+  const store = $("store").value, no = ++urutanList; tundaMuat = false; pesanDaftar("");
+  if (!store) { data = []; $("saring").hidden = $("cari").hidden = true; return $("hasil").innerHTML = `<p class="kosong">Pilih kode store dulu di atas.</p>`; }
+  const ada = daftarHP(store);
+  if (ada) { data = sisakan(ada); gambar(); pesanDaftar("Memperbarui…"); }
+  else { data = []; $("saring").hidden = $("cari").hidden = true; $("hasil").innerHTML = `<p class="kosong">Memuat daftar…</p>`; }
   try {
-    const r = await api({ action: "list", store });
+    const baru = sisakan(await ambilDaftar(store));
     if (no !== urutanList) return;
-    if (!r.ok) throw new Error(r.pesan);
-    data = r.data; batas = r.batas || batas; gambar();
+    pesanDaftar("");
+    if (document.querySelector("dialog[open]")) return tundaMuat = true;
+    if (!ada || JSON.stringify(baru) !== JSON.stringify(data)) { data = baru; gambar(); }
   } catch (e) {
     if (no !== urutanList) return;
+    if (ada) return pesanDaftar("Belum bisa diperbarui, ini data terakhir di HP. Buka Daftar lagi untuk mencoba.");
     $("hasil").innerHTML = `<p class="kosong">${aman(e.message)}</p><button class="kedua" id="ulang">Coba lagi</button>`; $("ulang").onclick = muat;
   }
 }
+document.querySelectorAll("dialog").forEach(d => d.addEventListener("close", () => { if (tundaMuat && halaman === "daftar") muat(); }));
 function gambar() {
   if (!data.length) { $("saring").hidden = $("cari").hidden = true; return $("hasil").innerHTML = `<p class="kosong">Belum ada barang tercatat di toko ini.</p>`; }
   $("saring").hidden = $("cari").hidden = false;
@@ -337,7 +381,7 @@ $("hasil").onclick = e => {
   if (e.target.dataset.a === "dpi") return bukaDpi(x, store);
   if (e.target.dataset.a === "qty") return bukaUbah(x, store);
   tanya("Hapus barang ini?", `${x.desk}, expired ${tgl(x.exp)}, qty ${x.qty}. Datanya juga dihapus dari Google Sheet dan tidak diemail lagi.`, [["Ya, hapus", async () => {
-    try { const r = await api({ action: "hapus", store, sku: x.sku, exp: x.exp }, true); if (!r.ok) throw new Error(r.pesan); if (store === $("store").value) { data = data.filter(y => y !== x); gambar(); } }
+    try { const r = await api({ action: "hapus", store, sku: x.sku, exp: x.exp }, true); if (!r.ok) throw new Error(r.pesan); const l = (daftarHP(store) || []).filter(y => y.sku !== x.sku || y.exp !== x.exp); catatUbahan(store, l); if (store === $("store").value) { data = sisakan(l); gambar(); } }
     catch (err) { tanya("Belum terhapus", err.message, [["Tutup"]]); }
   }], ["Batal"]]);
 };
@@ -454,7 +498,7 @@ $("pratinjau").onclick = async e => {
     // Nomor kiriman tetap sama saat dicoba ulang, sehingga file tidak masuk dua kali.
     const r = await api({ action: "impor", mode, store, id: u.id + store, data: u.data.map(x => [x.sku, x.exp, x.qty]) }, true);
     if (!r.ok) throw new Error(r.pesan);
-    unggahan = null; $("pratinjau").innerHTML = "";
+    unggahan = null; $("pratinjau").innerHTML = ""; catatUbahan(); siapkanDaftar();
     $("okisi").innerHTML = `<b>${r.baru + r.ubah} barang masuk ke toko ${aman(store)}</b><br>${r.baru} barang baru${r.ubah ? `, ${r.ubah} barang diperbarui qty-nya` : ""}`;
     $("lagi").textContent = "Lihat daftar"; $("ok").showModal();
   } catch (err) { $("ugalat").textContent = err.message; semua.forEach(b => b.disabled = false); t.textContent = tulisan; }
@@ -463,6 +507,11 @@ $("pratinjau").onclick = async e => {
 
 // ---------- Ubah qty (terjual) ----------
 let barangUbah;
+// Setelah pensil atau DPI tersimpan di Google Sheet, daftar di HP ikut diubah tanpa memuat ulang.
+function simpanPerubahan(x, store, hapus) {
+  const l = (daftarHP(store) || data).filter(y => !hapus || y.sku !== x.sku || y.exp !== x.exp).map(y => y.sku === x.sku && y.exp === x.exp ? x : y);
+  catatUbahan(store, l); if (store === $("store").value) { data = sisakan(l); gambar(); }
+}
 const angka = i => $(i).value = $(i).value.replace(/\D/g, "");
 const labelUbah = () => $("usimpan").textContent = $("usisa").value !== "" && +$("usisa").value === 0 ? "Habis, hapus dari daftar" : "Simpan";
 function isiUbah() { const { x } = barangUbah; $("uisi").textContent = `${x.desk}, expired ${tgl(x.exp)}. Tercatat qty ${x.qty}.`; $("ujual").value = ""; $("usisa").value = x.qty; labelUbah(); }
@@ -479,16 +528,13 @@ $("usimpan").onclick = async () => {
   if (baru === x.qty) return $("ubah").close();
   const semua = [...$("ubah").querySelectorAll("button,input")]; semua.forEach(b => b.disabled = true); $("usimpan").textContent = "Menyimpan…"; $("ubgalat").textContent = "";
   try {
-    // Lihat qty terbaru dulu, supaya perubahan dari HP lain tidak tertimpa.
-    const c = await api({ action: "impor", mode: "cek", store, data: [[x.sku, x.exp, 1]] }, true);
-    if (!c.ok) throw new Error(c.pesan);
-    const kini = c.data[0].qtyLama;
-    if (!kini) throw new Error("Barang ini sudah dihapus dari HP lain. Buka ulang Daftar.");
-    if (kini !== x.qty) { x.qty = kini; gambar(); isiUbah(); throw new Error(`Qty baru saja diubah dari HP lain menjadi ${kini}. Isi lagi, lalu simpan.`); }
-    const r = await api(baru ? { action: "simpan", mode: "ganti", store, sku: x.sku, exp: x.exp, qty: baru } : { action: "hapus", store, sku: x.sku, exp: x.exp }, true);
+    // qtyLama membuat perubahan dari HP lain tidak tertimpa.
+    const r = await api({ ...(baru ? { action: "simpan", mode: "ganti", qty: baru } : { action: "hapus" }), store, sku: x.sku, exp: x.exp, qtyLama: x.qty }, true);
+    if (r.berubah) { x.qty = r.qty; isiUbah(); tundaMuat = true; throw new Error(`Qty baru saja diubah dari HP lain menjadi ${r.qty}. Isi lagi, lalu simpan.`); }
     if (!r.ok) throw new Error(r.pesan);
-    if (baru) { x.qty = baru; if (x.dpi && baru > x.dpiQty) x.dpi = false; } else data = data.filter(y => y !== x);
-    $("ubah").close(); if (store === $("store").value) gambar();
+    if (baru) { x.qty = baru; if (x.dpi && baru > x.dpiQty) x.dpi = false; }
+    simpanPerubahan(x, store, !baru);
+    $("ubah").close();
   } catch (err) { $("ubgalat").textContent = err.message; }
   finally { semua.forEach(b => b.disabled = false); labelUbah(); }
 };
@@ -511,7 +557,7 @@ async function kirimDpi(qty) {
   try {
     const r = await api({ action: "dpi", store, sku: x.sku, exp: x.exp, qty }, true);
     if (!r.ok) throw new Error(r.pesan);
-    x.dpi = r.dpi; x.dpiQty = r.dpiQty; $("dpi").close(); if (store === $("store").value && data.includes(x)) gambar();
+    x.dpi = r.dpi; x.dpiQty = r.dpiQty; simpanPerubahan(x, store); $("dpi").close();
   } catch (err) { $("dgalat").textContent = err.message; }
   finally { tombol.forEach(i => $(i).disabled = false); $("dsimpan").textContent = "Simpan DPI"; }
 }
@@ -521,6 +567,7 @@ $("dbatal").onclick = () => kirimDpi(0); $("dtutup").onclick = () => $("dpi").cl
 $("contoh").hidden = !contoh;
 $("tglcek").textContent = `Tanggal cek otomatis: ${tgl(hariIni())}`;
 isiToko(); petunjuk();
-if (!contoh) api({ action: "toko" }).then(r => { if (r.ok && r.toko.length) { toko = r.toko; batas = r.batas; isiToko(); } }).catch(() => {});
+siapkanDaftar();
+if (!contoh) api({ action: "toko" }, false, true).then(r => { if (r.ok && r.toko.length) { toko = r.toko; batas = r.batas; isiToko(); } api({ action: "siap" }, false, true).catch(() => {}); }).catch(() => {});
 }
 </script></body></html>
