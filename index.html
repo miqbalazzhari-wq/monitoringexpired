@@ -56,7 +56,8 @@ nav button[aria-current=page]{background:var(--kuning)}nav svg{width:22px;height
 .hari b{display:block;font-size:30px;line-height:1;font-weight:800}.hari.dekat{background:var(--oranye)}.hari.lewat{background:var(--merah);color:#fff}
 .det{padding:10px 12px}.det strong{display:block;overflow-wrap:anywhere;line-height:1.3}.det span{display:block;font-size:15px;color:var(--abu)}
 .det .tg{font-size:18px}.det .nm{color:var(--tinta);overflow-wrap:anywhere}.det button{min-height:44px;padding:0 14px;border:1.5px solid #a8a392;border-radius:9px;font-weight:700;font-size:15px;margin-top:8px;background:#fff}
-.det .aksi{display:flex;flex-wrap:wrap;gap:8px}.det .aksi button{flex:1;max-width:150px}.det .aksi [data-a=dpi]{background:var(--tinta);color:#fff;border-color:var(--tinta)}
+.det .jml{display:flex;align-items:center;gap:8px;justify-content:space-between}.det .jml b{color:var(--tinta)}.det .jml button{flex:none;width:46px;min-height:44px;padding:0;margin:4px 0 0;display:grid;place-items:center}.det .jml svg{width:22px;height:22px;pointer-events:none}
+#ubah label{margin-top:14px}.det .aksi{display:flex;flex-wrap:wrap;gap:8px}.det .aksi button{flex:1;max-width:150px}.det .aksi [data-a=dpi]{background:var(--tinta);color:#fff;border-color:var(--tinta)}
 .det .tandadpi{display:inline-block;background:#d5e6f7;color:#0f3d6b;font-weight:700;border-radius:7px;padding:3px 9px;margin-top:6px}
 #dpi label{margin-top:14px}.pilih{display:flex;align-items:center;justify-content:center;gap:12px;min-height:60px;border-radius:12px;background:var(--tinta);color:#fff;font-weight:800;font-size:18px;cursor:pointer;margin:0}.pilih svg{width:26px;height:26px}
 #berkas{position:absolute;opacity:0;width:1px;height:1px}#berkas:focus-visible+.pilih{outline:3px solid #1666c9;outline-offset:2px}
@@ -127,6 +128,10 @@ dialog::backdrop{background:#1c1a14b0}dialog h2{margin:0 0 6px;font-size:22px;li
   <h2>Tersimpan</h2><p id="okisi"></p><button class="utama" id="lagi">Input barang berikutnya</button></dialog>
 <dialog id="tanya"><h2 id="tjudul"></h2><p id="tisi"></p><div id="ttombol"></div></dialog>
 
+<dialog id="ubah"><h2>Ubah qty</h2><p id="uisi"></p>
+  <label for="ujual">Terjual</label><div class="qty"><button type="button" id="ujkurang" aria-label="Kurangi terjual">−</button><input id="ujual" inputmode="numeric" maxlength="6" placeholder="0"><button type="button" id="ujtambah" aria-label="Tambah terjual">+</button></div>
+  <label for="usisa">Sisa qty</label><input id="usisa" inputmode="numeric" maxlength="6" style="text-align:center;font-weight:800;font-size:22px">
+  <p class="ket galat" id="ubgalat" role="alert"></p><button class="utama" id="usimpan">Simpan</button><button class="kedua" id="ututup">Batal</button></dialog>
 <dialog id="dpi"><h2 id="djudul"></h2><p id="disi"></p><label for="dqty">DPI Quantity</label>
   <div class="qty"><button type="button" id="dkurang" aria-label="Kurangi">−</button><input id="dqty" inputmode="numeric" maxlength="6"><button type="button" id="dtambah" aria-label="Tambah">+</button></div>
   <p class="ket galat" id="dgalat" role="alert"></p><button class="utama" id="dsimpan">Simpan DPI</button><button class="kedua" id="dbatal">Batalkan DPI</button><button class="kedua" id="dtutup">Tutup</button></dialog>
@@ -322,7 +327,7 @@ function gambar() {
   $("saring").innerHTML = [["lewat", "Sudah expired"], ["dekat", `${batas} hari lagi atau kurang`], ["aman", "Masih lama"]].map(([k, t]) => `<button class="${k}" data-k="${k}" aria-pressed="${filter === k}"><b>${data.filter(x => jenis(x.sisa) === k).length}</b>${t}</button>`).join("");
   const q = $("cari").value.trim().toUpperCase();
   const tampil = data.filter(x => (filter === "semua" || jenis(x.sisa) === filter) && (!q || (x.sku + " " + x.desk).toUpperCase().includes(q)));
-  $("hasil").innerHTML = tampil.slice(0, 300).map(x => `<article class="brg"><div class="hari ${jenis(x.sisa)}">${x.sisa < 0 ? `lewat<b>${-x.sisa}</b>hari` : x.sisa === 0 ? "expired<br>hari ini" : `sisa<b>${x.sisa}</b>hari`}</div><div class="det"><strong class="tg">Expired ${tgl(x.exp)}</strong><span class="nm">${aman(x.desk)}</span><span>SKU ${aman(x.sku)}, qty ${+x.qty}</span>${x.dpi ? `<span class="tandadpi">Sudah DPI, qty ${+x.dpiQty}</span>` : ""}<div class="aksi"><button data-a="dpi" data-i="${data.indexOf(x)}">${x.dpi ? "Ubah DPI" : "DPI"}</button><button data-a="hapus" data-i="${data.indexOf(x)}">Hapus</button></div></div></article>`).join("")
+  $("hasil").innerHTML = tampil.slice(0, 300).map(x => `<article class="brg"><div class="hari ${jenis(x.sisa)}">${x.sisa < 0 ? `lewat<b>${-x.sisa}</b>hari` : x.sisa === 0 ? "expired<br>hari ini" : `sisa<b>${x.sisa}</b>hari`}</div><div class="det"><strong class="tg">Expired ${tgl(x.exp)}</strong><span class="nm">${aman(x.desk)}</span><div class="jml"><span>SKU ${aman(x.sku)}, qty <b>${+x.qty}</b></span><button data-a="qty" data-i="${data.indexOf(x)}" aria-label="Ubah qty ${aman(x.desk)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-5L16 4l4 4L9 19zM13.500 6.500l4 4"/></svg></button></div>${x.dpi ? `<span class="tandadpi">Sudah DPI, qty ${+x.dpiQty}</span>` : ""}<div class="aksi"><button data-a="dpi" data-i="${data.indexOf(x)}">${x.dpi ? "Ubah DPI" : "DPI"}</button><button data-a="hapus" data-i="${data.indexOf(x)}">Hapus</button></div></div></article>`).join("")
     + (tampil.length > 300 ? `<p class="kosong">Menampilkan 300 dari ${tampil.length}. Pakai pencarian untuk yang lain.</p>` : "") || `<p class="kosong">Tidak ada barang yang cocok.</p>`;
 }
 $("saring").onclick = e => { const b = e.target.closest("button"); if (b) { filter = filter === b.dataset.k ? "semua" : b.dataset.k; gambar(); } };
@@ -330,6 +335,7 @@ $("cari").oninput = gambar;
 $("hasil").onclick = e => {
   const x = data[e.target.dataset?.i], store = $("store").value; if (!x) return;
   if (e.target.dataset.a === "dpi") return bukaDpi(x, store);
+  if (e.target.dataset.a === "qty") return bukaUbah(x, store);
   tanya("Hapus barang ini?", `${x.desk}, expired ${tgl(x.exp)}, qty ${x.qty}. Datanya juga dihapus dari Google Sheet dan tidak diemail lagi.`, [["Ya, hapus", async () => {
     try { const r = await api({ action: "hapus", store, sku: x.sku, exp: x.exp }, true); if (!r.ok) throw new Error(r.pesan); if (store === $("store").value) { data = data.filter(y => y !== x); gambar(); } }
     catch (err) { tanya("Belum terhapus", err.message, [["Tutup"]]); }
@@ -455,13 +461,45 @@ $("pratinjau").onclick = async e => {
   finally { $("store").disabled = $("berkas").disabled = false; }
 };
 
+// ---------- Ubah qty (terjual) ----------
+let barangUbah;
+const angka = i => $(i).value = $(i).value.replace(/\D/g, "");
+const labelUbah = () => $("usimpan").textContent = $("usisa").value !== "" && +$("usisa").value === 0 ? "Habis, hapus dari daftar" : "Simpan";
+function isiUbah() { const { x } = barangUbah; $("uisi").textContent = `${x.desk}, expired ${tgl(x.exp)}. Tercatat qty ${x.qty}.`; $("ujual").value = ""; $("usisa").value = x.qty; labelUbah(); }
+function bukaUbah(x, store) { barangUbah = { x, store }; $("ubgalat").textContent = ""; isiUbah(); $("ubah").showModal(); $("usimpan").focus(); }
+function hitungSisa() { const q = barangUbah.x.qty; if (+$("ujual").value > q) $("ujual").value = q; $("usisa").value = q - $("ujual").value; $("ubgalat").textContent = ""; labelUbah(); }
+$("ujual").oninput = () => { angka("ujual"); hitungSisa(); };
+$("ujtambah").onclick = () => { $("ujual").value = +$("ujual").value + 1; hitungSisa(); };
+$("ujkurang").onclick = () => { $("ujual").value = Math.max(0, $("ujual").value - 1); hitungSisa(); };
+$("usisa").oninput = () => { angka("usisa"); const q = barangUbah.x.qty, s = $("usisa").value; $("ujual").value = s !== "" && +s < q ? q - s : ""; $("ubgalat").textContent = ""; labelUbah(); };
+$("ututup").onclick = () => $("ubah").close();
+$("usimpan").onclick = async () => {
+  const { x, store } = barangUbah, isi = $("usisa").value, baru = +isi;
+  if (isi === "") return $("ubgalat").textContent = "Sisa qty belum diisi.";
+  if (baru === x.qty) return $("ubah").close();
+  const semua = [...$("ubah").querySelectorAll("button,input")]; semua.forEach(b => b.disabled = true); $("usimpan").textContent = "Menyimpan…"; $("ubgalat").textContent = "";
+  try {
+    // Lihat qty terbaru dulu, supaya perubahan dari HP lain tidak tertimpa.
+    const c = await api({ action: "impor", mode: "cek", store, data: [[x.sku, x.exp, 1]] }, true);
+    if (!c.ok) throw new Error(c.pesan);
+    const kini = c.data[0].qtyLama;
+    if (!kini) throw new Error("Barang ini sudah dihapus dari HP lain. Buka ulang Daftar.");
+    if (kini !== x.qty) { x.qty = kini; gambar(); isiUbah(); throw new Error(`Qty baru saja diubah dari HP lain menjadi ${kini}. Isi lagi, lalu simpan.`); }
+    const r = await api(baru ? { action: "simpan", mode: "ganti", store, sku: x.sku, exp: x.exp, qty: baru } : { action: "hapus", store, sku: x.sku, exp: x.exp }, true);
+    if (!r.ok) throw new Error(r.pesan);
+    if (baru) { x.qty = baru; if (x.dpi && baru > x.dpiQty) x.dpi = false; } else data = data.filter(y => y !== x);
+    $("ubah").close(); if (store === $("store").value) gambar();
+  } catch (err) { $("ubgalat").textContent = err.message; }
+  finally { semua.forEach(b => b.disabled = false); labelUbah(); }
+};
+
 // ---------- DPI ----------
 let barangDpi;
 function bukaDpi(x, store) {
   barangDpi = { x, store };
   $("djudul").textContent = x.dpi ? "Ubah DPI" : "Masukkan ke DPI?";
   $("disi").textContent = `${x.desk}, expired ${tgl(x.exp)}, qty ${x.qty}. Setelah masuk DPI, barang ini tidak diemail lagi.`;
-  $("dqty").value = x.dpi && x.dpiQty ? x.dpiQty : x.qty; $("dgalat").textContent = ""; $("dbatal").hidden = !x.dpi;
+  $("dqty").value = x.dpi && x.dpiQty ? Math.min(x.dpiQty, x.qty) : x.qty; $("dgalat").textContent = ""; $("dbatal").hidden = !x.dpi;
   $("dpi").showModal(); $("dsimpan").focus();
 }
 const geserDpi = n => $("dqty").value = Math.min(barangDpi.x.qty, Math.max(1, (+$("dqty").value || 0) + n));
