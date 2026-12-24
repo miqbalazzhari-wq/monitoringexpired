@@ -60,7 +60,7 @@ nav button[aria-current=page]{background:var(--kuning)}nav svg{width:22px;height
 .pantau{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fff;border-radius:12px;padding:10px 10px 10px 14px;margin:0 0 12px}.pantau p{margin:0;line-height:1.35}.pantau b{display:block}.pantau button{flex:none;width:52px;height:52px;border-radius:12px;background:var(--kuning);display:grid;place-items:center}.pantau svg{width:28px;height:28px}
 .det .jml{display:flex;align-items:center;gap:8px;justify-content:space-between}.det .jml b{color:var(--tinta)}.det .jml button{flex:none;width:46px;min-height:44px;padding:0;margin:4px 0 0;display:grid;place-items:center}.det .jml svg{width:22px;height:22px;pointer-events:none}
 #ubah label{margin-top:14px}.det .aksi{display:flex;max-width:340px;flex-wrap:wrap;gap:8px}.det .aksi button{flex:1 0 auto;padding:0 10px;white-space:nowrap}.det .aksi [data-a=dpi]{background:var(--tinta);color:#fff;border-color:var(--tinta);flex-grow:2}.det .aksi:has(.sudah){gap:6px}.det .aksi:has(.sudah) button{font-size:14px;padding:0 7px}.det .aksi [data-a=dpi].sudah{background:#dbe9fb;color:#0b4a8f;border-color:#0b4a8f}
-.det .tandadpi{display:inline-block;background:#d5e6f7;color:#0f3d6b;font-weight:700;border-radius:7px;padding:3px 9px;margin-top:6px}
+.det .tandadpi.belum{background:#fbdcd9!important;color:#8f1510!important}#d2dmp{background:var(--kuning);color:var(--tinta);margin-top:0;margin-bottom:14px}.det .tandadpi{display:inline-block;background:#d5e6f7;color:#0f3d6b;font-weight:700;border-radius:7px;padding:3px 9px;margin-top:6px}
 #dpi label{margin-top:14px}.pilih{display:flex;align-items:center;justify-content:center;gap:12px;min-height:60px;border-radius:12px;background:var(--tinta);color:#fff;font-weight:800;font-size:18px;cursor:pointer;margin:0}.pilih svg{width:26px;height:26px}
 #berkas{position:absolute;opacity:0;width:1px;height:1px}#berkas:focus-visible+.pilih{outline:3px solid #1666c9;outline-offset:2px}
 .format{width:100%;border-collapse:collapse;margin-top:6px;text-align:center}.format td,.format th{border:1px solid var(--garis);padding:7px 4px;font-size:15px}.format th{background:#f0ede3;font-weight:600}.format td{font-weight:700}
@@ -136,7 +136,7 @@ dialog::backdrop{background:#1c1a14b0}dialog h2{margin:0 0 6px;font-size:22px;li
 <dialog id="ubah"><h2>Ubah qty</h2><p id="uisi"></p>
   <label for="usisa">Qty sekarang</label><div class="qty"><button type="button" id="ukurang" aria-label="Kurangi">−</button><input id="usisa" inputmode="numeric" maxlength="6"><button type="button" id="utambah" aria-label="Tambah">+</button></div>
   <p class="ket galat" id="ubgalat" role="alert"></p><button class="utama" id="usimpan">Simpan</button><button class="kedua" id="ututup">Batal</button></dialog>
-<dialog id="dpi"><h2 id="djudul"></h2><p id="disi"></p><label for="dqty" id="dlabel">DPI Quantity</label>
+<dialog id="dpi"><h2 id="djudul"></h2><p id="disi"></p><button class="utama" id="d2dmp">Ajukan 2DMP</button><label for="dqty" id="dlabel">DPI Quantity</label>
   <div class="qty"><button type="button" id="dkurang" aria-label="Kurangi">−</button><input id="dqty" inputmode="numeric" maxlength="6"><button type="button" id="dtambah" aria-label="Tambah">+</button></div>
   <p class="ket galat" id="dgalat" role="alert"></p><button class="utama" id="dsimpan">Ajukan DPI</button><button class="kedua" id="dbatal">Batalkan DPI</button><button class="kedua" id="dtutup">Tutup</button></dialog>
 
@@ -155,7 +155,7 @@ const aman = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt()};`);
 const hariIni = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
 const selisih = iso => Math.round((Date.parse(iso) - Date.parse(hariIni())) / 864e5);
 const tgl = iso => new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(iso));
-const jatah2dmp = x => x.dmp2 || x.sisa <= batas2; // mulai H-3 tombol DPI berganti menjadi 2DMP
+const perlu2dmp = x => x.dpi && !x.dmp2 && x.sisa <= batas2; // sudah DPI, tidak laku, dan sisa 3 hari: boleh diajukan 2DMP
 const jenis = s => s < 0 ? "lewat" : s <= batas ? "dekat" : "aman";
 const teksSisa = s => s < 0 ? `Sudah expired ${-s} hari lalu` : s === 0 ? "Expired hari ini" : `Sisa ${s} hari`;
 
@@ -377,7 +377,7 @@ function gambar() {
   $("saring").innerHTML = [["lewat", "Sudah expired"], ["dekat", `H-${batas} AJUKAN DPI`], ["aman", `DI ATAS H-${batas}`]].map(([k, t]) => `<button class="${k}" data-k="${k}" aria-pressed="${filter === k}"><b>${data.filter(x => jenis(x.sisa) === k).length} SKU</b>${t}</button>`).join("");
   const q = $("cari").value.trim().toUpperCase();
   const tampil = data.filter(x => (filter === "semua" || jenis(x.sisa) === filter) && (!q || (x.sku + " " + x.desk).toUpperCase().includes(q)));
-  $("hasil").innerHTML = tampil.slice(0, 300).map(x => `<article class="brg"><div class="hari ${jenis(x.sisa)}">${x.sisa < 0 ? `lewat<b>${-x.sisa}</b>hari` : x.sisa === 0 ? "expired<br>hari ini" : `sisa<b>${x.sisa}</b>hari`}</div><div class="det"><strong class="tg">Expired ${tgl(x.exp)}</strong><span class="nm">${aman(x.desk)}</span>${x.cek ? `<span>Dicek ${tgl(x.cek)}</span>` : ""}<div class="jml"><span>SKU ${aman(x.sku)}, qty <b>${+x.qty}</b></span><button data-a="qty" data-i="${data.indexOf(x)}" aria-label="Ubah qty ${aman(x.desk)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-5L16 4l4 4L9 19zM13.500 6.500l4 4"/></svg></button></div>${x.dpi ? `<span class="tandadpi">Qty DPI ${+x.dpiQty}</span> ` : ""}${x.dmp2 ? `<span class="tandadpi">Qty 2DMP ${+x.dmp2Qty}</span>` : ""}<div class="aksi">${x.sisa <= batas || x.dpi || x.dmp2 ? `<button data-a="dpi" class="${(jatah2dmp(x) ? x.dmp2 : x.dpi) ? "sudah" : ""}" data-i="${data.indexOf(x)}">${(jatah2dmp(x) ? x.dmp2 : x.dpi) ? "Sudah diajukan" : "Ajukan"} ${jatah2dmp(x) ? "2DMP" : "DPI"}</button>` : ""}<button data-a="hapus" data-i="${data.indexOf(x)}">Hapus</button></div></div></article>`).join("")
+  $("hasil").innerHTML = tampil.slice(0, 300).map(x => `<article class="brg"><div class="hari ${jenis(x.sisa)}">${x.sisa < 0 ? `lewat<b>${-x.sisa}</b>hari` : x.sisa === 0 ? "expired<br>hari ini" : `sisa<b>${x.sisa}</b>hari`}</div><div class="det"><strong class="tg">Expired ${tgl(x.exp)}</strong><span class="nm">${aman(x.desk)}</span>${x.cek ? `<span>Dicek ${tgl(x.cek)}</span>` : ""}<div class="jml"><span>SKU ${aman(x.sku)}, qty <b>${+x.qty}</b></span><button data-a="qty" data-i="${data.indexOf(x)}" aria-label="Ubah qty ${aman(x.desk)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-5L16 4l4 4L9 19zM13.500 6.500l4 4"/></svg></button></div>${x.dpi ? `<span class="tandadpi">Qty DPI ${+x.dpiQty}</span> ` : ""}${perlu2dmp(x) ? `<span class="tandadpi belum">Belum 2DMP</span>` : ""}${x.dmp2 ? `<span class="tandadpi">Qty 2DMP ${+x.dmp2Qty}</span>` : ""}<div class="aksi">${x.sisa <= batas || x.dpi || x.dmp2 ? `<button data-a="dpi" class="${x.dpi || x.dmp2 ? "sudah" : ""}" data-i="${data.indexOf(x)}">${x.dpi || x.dmp2 ? "Sudah diajukan" : "Ajukan"} ${x.dmp2 ? "2DMP" : "DPI"}</button>` : ""}<button data-a="hapus" data-i="${data.indexOf(x)}">Hapus</button></div></div></article>`).join("")
     + (tampil.length > 300 ? `<p class="kosong">Menampilkan 300 dari ${tampil.length}. Pakai pencarian untuk yang lain.</p>` : "") || `<p class="kosong">Tidak ada barang yang cocok.</p>`;
 }
 $("saring").onclick = e => { const b = e.target.closest("button"); if (b) { filter = filter === b.dataset.k ? "semua" : b.dataset.k; gambar(); } };
@@ -556,20 +556,23 @@ $("usimpan").onclick = async () => {
 
 // ---------- DPI ----------
 let barangDpi;
-function bukaDpi(x, store) {
-  const dua = jatah2dmp(x), nama = dua ? "2DMP" : "DPI", sudah = dua ? x.dmp2 : x.dpi, isi = dua ? x.dmp2Qty : x.dpiQty;
+function bukaDpi(x, store, dua = !!x.dmp2) {
+  const nama = dua ? "2DMP" : "DPI", sudah = dua ? x.dmp2 : x.dpi, isi = dua ? x.dmp2Qty : x.dpiQty;
   barangDpi = { x, store, dua, tulisan: sudah ? "Simpan perubahan" : `Ajukan ${nama}` };
   $("dlabel").textContent = `${nama} Quantity`; $("dbatal").textContent = `Batalkan ${nama}`;
   $("djudul").textContent = sudah ? `Sudah diajukan ${nama}` : `Ajukan ${nama}?`;
   $("disi").textContent = `${x.desk}, expired ${tgl(x.exp)}, qty ${x.qty}. ${sudah ? `Ubah qty ${nama} atau batalkan di sini.` : `Setelah diajukan ${nama}, barang ini tidak diemail lagi.`}`;
   $("dqty").value = sudah && isi ? Math.min(isi, x.qty) : x.qty; $("dgalat").textContent = ""; $("dbatal").hidden = !sudah; $("dsimpan").textContent = barangDpi.tulisan;
-  $("dpi").showModal(); $("dsimpan").focus();
+  $("d2dmp").hidden = dua || !perlu2dmp(x);
+  if (!$("d2dmp").hidden) $("disi").textContent = `${x.desk}, expired ${tgl(x.exp)}, qty ${x.qty}. ${x.sisa > 0 ? `Sisa waktunya tinggal ${x.sisa} hari.` : "Barang ini sudah expired."} Kalau barang masih ada, ajukan 2DMP.`;
+  if (dua && !sudah) $("disi").textContent = `${x.desk}, expired ${tgl(x.exp)}, qty ${x.qty}, sudah DPI ${x.dpiQty}. Isi jumlah yang tidak laku.`;
+  if (!$("dpi").open) $("dpi").showModal(); $(dua || $("d2dmp").hidden ? "dsimpan" : "d2dmp").focus();
 }
 const geserDpi = n => $("dqty").value = Math.min(barangDpi.x.qty, Math.max(1, (+$("dqty").value || 0) + n));
 $("dkurang").onclick = () => geserDpi(-1); $("dtambah").onclick = () => geserDpi(1);
 $("dqty").oninput = () => $("dqty").value = $("dqty").value.replace(/\D/g, "");
 async function kirimDpi(qty) {
-  const { x, store, dua, tulisan } = barangDpi, tombol = ["dsimpan", "dbatal", "dtutup"];
+  const { x, store, dua, tulisan } = barangDpi, tombol = ["dsimpan", "dbatal", "dtutup", "d2dmp"];
   tombol.forEach(i => $(i).disabled = true); $("dsimpan").textContent = "Menyimpan…"; $("dgalat").textContent = "";
   try {
     const r = await api({ action: dua ? "2dmp" : "dpi", store, sku: x.sku, exp: x.exp, qty }, true);
@@ -580,9 +583,10 @@ async function kirimDpi(qty) {
 }
 $("dsimpan").onclick = () => { const q = +$("dqty").value, m = barangDpi.x.qty; q >= 1 && q <= m ? kirimDpi(q) : $("dgalat").textContent = `Isi 1 sampai ${m}, sesuai qty barang.`; };
 $("dbatal").onclick = () => kirimDpi(0); $("dtutup").onclick = () => $("dpi").close();
+$("d2dmp").onclick = () => bukaDpi(barangDpi.x, barangDpi.store, true);
 
 // ---------- Versi baru dipakai otomatis, tanpa menunggu simpanan browser habis ----------
-const VERSI = "2026-12-24.8";
+const VERSI = "2026-12-24.9";
 async function cekVersi() {
   if (contoh) return;
   try {
