@@ -50,7 +50,7 @@ nav button{height:52px;border-radius:12px;font-weight:700;font-size:17px;display
 nav button[aria-current=page]{background:var(--kuning)}nav svg{width:22px;height:22px}
 .saring{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
 .saring button{border-radius:12px;padding:10px 4px;background:#fff;font-size:14px;border:2.5px solid transparent;line-height:1.25}
-.saring b{display:block;font-size:28px;line-height:1.1}.saring small{font-size:15px;font-weight:700}.saring [aria-pressed=true]{border-color:var(--tinta)}
+.saring b{display:block;font-size:min(24px,6vw);line-height:1.2;margin-bottom:3px;white-space:nowrap;font-weight:800}.saring button{display:flex;flex-direction:column;justify-content:flex-start;align-items:center}.saring [aria-pressed=true]{border-color:var(--tinta)}
 .saring .lewat{background:#fbd5d2}.saring .dekat{background:var(--oranye)}.saring .aman{background:#dff1e3}
 .brg{background:#fff;border-radius:12px;margin-top:8px;display:grid;grid-template-columns:86px 1fr;overflow:hidden}
 .hari{display:grid;place-content:center;text-align:center;font-size:13px;line-height:1.2;font-weight:600;padding:8px 4px;background:#dff1e3}
@@ -59,7 +59,7 @@ nav button[aria-current=page]{background:var(--kuning)}nav svg{width:22px;height
 .det .tg{font-size:18px}.det .nm{color:var(--tinta);overflow-wrap:anywhere}.det button{min-height:44px;padding:0 14px;border:1.5px solid #a8a392;border-radius:9px;font-weight:700;font-size:15px;margin-top:8px;background:#fff}
 .pantau{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fff;border-radius:12px;padding:10px 10px 10px 14px;margin:0 0 12px}.pantau p{margin:0;line-height:1.35}.pantau b{display:block}.pantau button{flex:none;width:52px;height:52px;border-radius:12px;background:var(--kuning);display:grid;place-items:center}.pantau svg{width:28px;height:28px}
 .det .jml{display:flex;align-items:center;gap:8px;justify-content:space-between}.det .jml b{color:var(--tinta)}.det .jml button{flex:none;width:46px;min-height:44px;padding:0;margin:4px 0 0;display:grid;place-items:center}.det .jml svg{width:22px;height:22px;pointer-events:none}
-#ubah label{margin-top:14px}.det .aksi{display:flex;flex-wrap:wrap;gap:8px}.det .aksi button{flex:1;max-width:150px}.det .aksi [data-a=dpi]{background:var(--tinta);color:#fff;border-color:var(--tinta)}
+#ubah label{margin-top:14px}.det .aksi{display:flex;max-width:340px;flex-wrap:wrap;gap:8px}.det .aksi button{flex:1 0 auto;padding:0 10px;white-space:nowrap}.det .aksi [data-a=dpi]{background:var(--tinta);color:#fff;border-color:var(--tinta);flex-grow:2}.det .aksi [data-a=dpi].sudah{background:#dbe9fb;color:#0b4a8f;border-color:#0b4a8f}
 .det .tandadpi{display:inline-block;background:#d5e6f7;color:#0f3d6b;font-weight:700;border-radius:7px;padding:3px 9px;margin-top:6px}
 #dpi label{margin-top:14px}.pilih{display:flex;align-items:center;justify-content:center;gap:12px;min-height:60px;border-radius:12px;background:var(--tinta);color:#fff;font-weight:800;font-size:18px;cursor:pointer;margin:0}.pilih svg{width:26px;height:26px}
 #berkas{position:absolute;opacity:0;width:1px;height:1px}#berkas:focus-visible+.pilih{outline:3px solid #1666c9;outline-offset:2px}
@@ -138,7 +138,7 @@ dialog::backdrop{background:#1c1a14b0}dialog h2{margin:0 0 6px;font-size:22px;li
   <p class="ket galat" id="ubgalat" role="alert"></p><button class="utama" id="usimpan">Simpan</button><button class="kedua" id="ututup">Batal</button></dialog>
 <dialog id="dpi"><h2 id="djudul"></h2><p id="disi"></p><label for="dqty">DPI Quantity</label>
   <div class="qty"><button type="button" id="dkurang" aria-label="Kurangi">−</button><input id="dqty" inputmode="numeric" maxlength="6"><button type="button" id="dtambah" aria-label="Tambah">+</button></div>
-  <p class="ket galat" id="dgalat" role="alert"></p><button class="utama" id="dsimpan">Simpan DPI</button><button class="kedua" id="dbatal">Batalkan DPI</button><button class="kedua" id="dtutup">Tutup</button></dialog>
+  <p class="ket galat" id="dgalat" role="alert"></p><button class="utama" id="dsimpan">Ajukan DPI</button><button class="kedua" id="dbatal">Batalkan DPI</button><button class="kedua" id="dtutup">Tutup</button></dialog>
 
 <div id="kam" hidden role="dialog" aria-label="Kamera scan barcode"><video id="video" playsinline muted autoplay></video><div id="bingkai"></div>
   <div class="atas">Arahkan barcode ke dalam kotak</div>
@@ -372,10 +372,10 @@ function gambar() {
   $("saring").hidden = $("cari").hidden = $("pantau").hidden = false;
   const cek = data.map(x => x.cek || "").sort(), kini = hariIni(), belum = data.filter(x => x.cek !== kini).length;
   $("tglpantau").innerHTML = !belum ? `<b>Semua sudah dicek hari ini</b>${tgl(kini)}` : `<b>${belum} barang belum dicek hari ini</b>${cek[0] ? "Paling lama dicek " + tgl(cek[0]) : "Tekan tombol kuning setelah rak dicek"}`;
-  $("saring").innerHTML = [["lewat", "Sudah expired"], ["dekat", `H-${batas} AJUKAN DPI`], ["aman", `DI ATAS H-${batas}`]].map(([k, t]) => `<button class="${k}" data-k="${k}" aria-pressed="${filter === k}"><b>${data.filter(x => jenis(x.sisa) === k).length} <small>SKU</small></b>${t}</button>`).join("");
+  $("saring").innerHTML = [["lewat", "Sudah expired"], ["dekat", `H-${batas} AJUKAN DPI`], ["aman", `DI ATAS H-${batas}`]].map(([k, t]) => `<button class="${k}" data-k="${k}" aria-pressed="${filter === k}"><b>${data.filter(x => jenis(x.sisa) === k).length} SKU</b>${t}</button>`).join("");
   const q = $("cari").value.trim().toUpperCase();
   const tampil = data.filter(x => (filter === "semua" || jenis(x.sisa) === filter) && (!q || (x.sku + " " + x.desk).toUpperCase().includes(q)));
-  $("hasil").innerHTML = tampil.slice(0, 300).map(x => `<article class="brg"><div class="hari ${jenis(x.sisa)}">${x.sisa < 0 ? `lewat<b>${-x.sisa}</b>hari` : x.sisa === 0 ? "expired<br>hari ini" : `sisa<b>${x.sisa}</b>hari`}</div><div class="det"><strong class="tg">Expired ${tgl(x.exp)}</strong><span class="nm">${aman(x.desk)}</span>${x.cek ? `<span>Dicek ${tgl(x.cek)}</span>` : ""}<div class="jml"><span>SKU ${aman(x.sku)}, qty <b>${+x.qty}</b></span><button data-a="qty" data-i="${data.indexOf(x)}" aria-label="Ubah qty ${aman(x.desk)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-5L16 4l4 4L9 19zM13.500 6.500l4 4"/></svg></button></div>${x.dpi ? `<span class="tandadpi">Sudah DPI, qty ${+x.dpiQty}</span>` : ""}<div class="aksi">${x.sisa <= batas || x.dpi ? `<button data-a="dpi" data-i="${data.indexOf(x)}">${x.dpi ? "Ubah DPI" : "DPI"}</button>` : ""}<button data-a="hapus" data-i="${data.indexOf(x)}">Hapus</button></div></div></article>`).join("")
+  $("hasil").innerHTML = tampil.slice(0, 300).map(x => `<article class="brg"><div class="hari ${jenis(x.sisa)}">${x.sisa < 0 ? `lewat<b>${-x.sisa}</b>hari` : x.sisa === 0 ? "expired<br>hari ini" : `sisa<b>${x.sisa}</b>hari`}</div><div class="det"><strong class="tg">Expired ${tgl(x.exp)}</strong><span class="nm">${aman(x.desk)}</span>${x.cek ? `<span>Dicek ${tgl(x.cek)}</span>` : ""}<div class="jml"><span>SKU ${aman(x.sku)}, qty <b>${+x.qty}</b></span><button data-a="qty" data-i="${data.indexOf(x)}" aria-label="Ubah qty ${aman(x.desk)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-5L16 4l4 4L9 19zM13.500 6.500l4 4"/></svg></button></div>${x.dpi ? `<span class="tandadpi">Qty DPI ${+x.dpiQty}</span>` : ""}<div class="aksi">${x.sisa <= batas || x.dpi ? `<button data-a="dpi" class="${x.dpi ? "sudah" : ""}" data-i="${data.indexOf(x)}">${x.dpi ? "Sudah diajukan DPI" : "Ajukan DPI"}</button>` : ""}<button data-a="hapus" data-i="${data.indexOf(x)}">Hapus</button></div></div></article>`).join("")
     + (tampil.length > 300 ? `<p class="kosong">Menampilkan 300 dari ${tampil.length}. Pakai pencarian untuk yang lain.</p>` : "") || `<p class="kosong">Tidak ada barang yang cocok.</p>`;
 }
 $("saring").onclick = e => { const b = e.target.closest("button"); if (b) { filter = filter === b.dataset.k ? "semua" : b.dataset.k; gambar(); } };
@@ -556,9 +556,9 @@ $("usimpan").onclick = async () => {
 let barangDpi;
 function bukaDpi(x, store) {
   barangDpi = { x, store };
-  $("djudul").textContent = x.dpi ? "Ubah DPI" : "Masukkan ke DPI?";
-  $("disi").textContent = `${x.desk}, expired ${tgl(x.exp)}, qty ${x.qty}. Setelah masuk DPI, barang ini tidak diemail lagi.`;
-  $("dqty").value = x.dpi && x.dpiQty ? Math.min(x.dpiQty, x.qty) : x.qty; $("dgalat").textContent = ""; $("dbatal").hidden = !x.dpi;
+  $("djudul").textContent = x.dpi ? "Sudah diajukan DPI" : "Ajukan DPI?";
+  $("disi").textContent = `${x.desk}, expired ${tgl(x.exp)}, qty ${x.qty}. ${x.dpi ? "Ubah qty DPI atau batalkan di sini." : "Setelah diajukan DPI, barang ini tidak diemail lagi."}`;
+  $("dqty").value = x.dpi && x.dpiQty ? Math.min(x.dpiQty, x.qty) : x.qty; $("dgalat").textContent = ""; $("dbatal").hidden = !x.dpi; $("dsimpan").textContent = x.dpi ? "Simpan perubahan" : "Ajukan DPI";
   $("dpi").showModal(); $("dsimpan").focus();
 }
 const geserDpi = n => $("dqty").value = Math.min(barangDpi.x.qty, Math.max(1, (+$("dqty").value || 0) + n));
@@ -572,13 +572,13 @@ async function kirimDpi(qty) {
     if (!r.ok) throw new Error(r.pesan);
     x.dpi = r.dpi; x.dpiQty = r.dpiQty; simpanPerubahan(x, store); $("dpi").close();
   } catch (err) { $("dgalat").textContent = err.message; }
-  finally { tombol.forEach(i => $(i).disabled = false); $("dsimpan").textContent = "Simpan DPI"; }
+  finally { tombol.forEach(i => $(i).disabled = false); $("dsimpan").textContent = x.dpi ? "Simpan perubahan" : "Ajukan DPI"; }
 }
 $("dsimpan").onclick = () => { const q = +$("dqty").value, m = barangDpi.x.qty; q >= 1 && q <= m ? kirimDpi(q) : $("dgalat").textContent = `Isi 1 sampai ${m}, sesuai qty barang.`; };
 $("dbatal").onclick = () => kirimDpi(0); $("dtutup").onclick = () => $("dpi").close();
 
 // ---------- Versi baru dipakai otomatis, tanpa menunggu simpanan browser habis ----------
-const VERSI = "2026-12-24.5";
+const VERSI = "2026-12-24.7";
 async function cekVersi() {
   if (contoh) return;
   try {
