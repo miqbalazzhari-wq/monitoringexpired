@@ -57,6 +57,7 @@ nav button[aria-current=page]{background:var(--kuning)}nav svg{width:22px;height
 .hari b{display:block;font-size:30px;line-height:1;font-weight:800}.hari.dekat{background:var(--oranye)}.hari.lewat{background:var(--merah);color:#fff}
 .det{padding:10px 12px}.det strong{display:block;overflow-wrap:anywhere;line-height:1.3}.det span{display:block;font-size:15px;color:var(--abu)}
 .det .tg{font-size:18px}.det .nm{color:var(--tinta);overflow-wrap:anywhere}.det button{min-height:44px;padding:0 14px;border:1.5px solid #a8a392;border-radius:9px;font-weight:700;font-size:15px;margin-top:8px;background:#fff}
+.pantau{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fff;border-radius:12px;padding:10px 10px 10px 14px;margin:0 0 12px}.pantau p{margin:0;line-height:1.35}.pantau b{display:block}.pantau button{flex:none;width:52px;height:52px;border-radius:12px;background:var(--kuning);display:grid;place-items:center}.pantau svg{width:28px;height:28px}
 .det .jml{display:flex;align-items:center;gap:8px;justify-content:space-between}.det .jml b{color:var(--tinta)}.det .jml button{flex:none;width:46px;min-height:44px;padding:0;margin:4px 0 0;display:grid;place-items:center}.det .jml svg{width:22px;height:22px;pointer-events:none}
 #ubah label{margin-top:14px}.det .aksi{display:flex;flex-wrap:wrap;gap:8px}.det .aksi button{flex:1;max-width:150px}.det .aksi [data-a=dpi]{background:var(--tinta);color:#fff;border-color:var(--tinta)}
 .det .tandadpi{display:inline-block;background:#d5e6f7;color:#0f3d6b;font-weight:700;border-radius:7px;padding:3px 9px;margin-top:6px}
@@ -91,7 +92,7 @@ dialog::backdrop{background:#1c1a14b0}dialog h2{margin:0 0 6px;font-size:22px;li
 
 <form id="input" novalidate autocomplete="off">
 <div class="langkah" id="l-sku"><label for="sku">Barcode</label>
-  <div class="bar"><div class="isian"><input id="sku" placeholder="Contoh: 9077131" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="40" enterkeyhint="next">
+  <div class="bar"><div class="isian"><input id="sku" inputmode="numeric" placeholder="Contoh: 9077131" autocorrect="off" spellcheck="false" maxlength="40" enterkeyhint="next">
     <button type="button" id="bscan" aria-label="Scan barcode dengan kamera"><svg viewBox="0 0 32 32"><path fill="currentColor" fill-rule="evenodd" d="M11.500 5h9l2.600 3.500H27A3 3 0 0 1 30 11.500V24a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V11.500a3 3 0 0 1 3-3h3.900zM16 11a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13zm0 3.200a3.300 3.300 0 1 1 0 6.600 3.300 3.300 0 0 1 0-6.600z"/></svg></button></div>
     <button type="button" id="enter" aria-label="Lanjut"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M26 8v9H7M12 11.500L6.500 17l5.500 5.500"/></svg></button></div>
   <p class="ket" id="desk" aria-live="polite"></p></div>
@@ -106,6 +107,7 @@ dialog::backdrop{background:#1c1a14b0}dialog h2{margin:0 0 6px;font-size:22px;li
 
 <section id="daftar" hidden>
   <div class="saring" id="saring"></div>
+  <div id="pantau" class="pantau" hidden><p id="tglpantau"></p><button id="refresh" aria-label="Perbarui tanggal cek semua barang ke hari ini"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.300-4L3 9.500M3 4v5.500h5.500M4 13a8 8 0 0 0 14.300 4l2.700-2.500M21 20v-5.500h-5.500"/></svg></button></div>
   <input id="cari" type="search" placeholder="Cari SKU atau nama barang" aria-label="Cari SKU atau nama barang">
   <p id="segar" class="ket" role="status" hidden></p>
   <div id="hasil"></div>
@@ -172,6 +174,7 @@ async function apiContoh(d) {
     return { ok: true, sku: d.sku, desk, qty, exp: d.exp, sisa: selisih(d.exp) };
   }
   if (d.action === "dpi") { const s = isiContoh.find(x => x.sku === d.sku && x.exp === d.exp); s.dpi = d.qty > 0; s.dpiQty = d.qty; return { ok: true, dpi: s.dpi, dpiQty: d.qty }; }
+  if (d.action === "cekSemua") { isiContoh.forEach(x => x.cek = hariIni()); return { ok: true, jumlah: isiContoh.length, data: isiContoh }; }
   if (d.action === "impor") {
     const cari = r => isiContoh.find(x => x.sku === r[0] && x.exp === r[1]), nama = r => isiContoh.find(x => x.sku === r[0])?.desk || "";
     if (d.mode === "cek") return { ok: true, data: d.data.map(r => ({ desk: nama(r), qtyLama: cari(r)?.qty || 0 })) };
@@ -289,7 +292,7 @@ async function kirim(mode) {
     if (!r.ok) throw new Error(r.pesan || "Gagal menyimpan.");
     $("okisi").innerHTML = `<b>${aman(r.desk)}</b><br>SKU ${aman(r.sku)}, qty ${r.qty}<br>Expired ${tgl(r.exp)}<br><span class="sisa ${jenis(r.sisa)}">${teksSisa(r.sisa)}</span>`;
     const l = daftarHP(d.store), x = l?.find(x => x.sku === r.sku && x.exp === r.exp);
-    if (x) { x.qty = r.qty; if (x.dpi && r.qty > x.dpiQty) x.dpi = false; } else l?.push({ sku: r.sku, desk: r.desk, qty: r.qty, exp: r.exp, dpi: false, dpiQty: 0 });
+    if (x) { x.qty = r.qty; x.cek = hariIni(); if (x.dpi && r.qty > x.dpiQty) x.dpi = false; } else l?.push({ sku: r.sku, desk: r.desk, qty: r.qty, exp: r.exp, dpi: false, dpiQty: 0, cek: hariIni() });
     catatUbahan(d.store, l);
     kosongkan(); $("lagi").textContent = "Input barang berikutnya"; $("ok").showModal();
   } catch (err) { $("galat").textContent = err.message; }
@@ -347,10 +350,10 @@ let tundaMuat = false;
 const pesanDaftar = t => { $("segar").textContent = t; $("segar").hidden = !t; };
 async function muat() {
   const store = $("store").value, no = ++urutanList; tundaMuat = false; pesanDaftar("");
-  if (!store) { data = []; $("saring").hidden = $("cari").hidden = true; return $("hasil").innerHTML = `<p class="kosong">Pilih kode store dulu di atas.</p>`; }
+  if (!store) { data = []; $("saring").hidden = $("cari").hidden = $("pantau").hidden = true; return $("hasil").innerHTML = `<p class="kosong">Pilih kode store dulu di atas.</p>`; }
   const ada = daftarHP(store);
   if (ada) { data = sisakan(ada); gambar(); pesanDaftar("Memperbarui…"); }
-  else { data = []; $("saring").hidden = $("cari").hidden = true; $("hasil").innerHTML = `<p class="kosong">Memuat daftar…</p>`; }
+  else { data = []; $("saring").hidden = $("cari").hidden = $("pantau").hidden = true; $("hasil").innerHTML = `<p class="kosong">Memuat daftar…</p>`; }
   try {
     const baru = sisakan(await ambilDaftar(store));
     if (no !== urutanList) return;
@@ -365,16 +368,29 @@ async function muat() {
 }
 document.querySelectorAll("dialog").forEach(d => d.addEventListener("close", () => { if (tundaMuat && halaman === "daftar") muat(); }));
 function gambar() {
-  if (!data.length) { $("saring").hidden = $("cari").hidden = true; return $("hasil").innerHTML = `<p class="kosong">Belum ada barang tercatat di toko ini.</p>`; }
-  $("saring").hidden = $("cari").hidden = false;
+  if (!data.length) { $("saring").hidden = $("cari").hidden = $("pantau").hidden = true; return $("hasil").innerHTML = `<p class="kosong">Belum ada barang tercatat di toko ini.</p>`; }
+  $("saring").hidden = $("cari").hidden = $("pantau").hidden = false;
+  const cek = data.map(x => x.cek || "").sort(), kini = hariIni(), belum = data.filter(x => x.cek !== kini).length;
+  $("tglpantau").innerHTML = !belum ? `<b>Semua sudah dicek hari ini</b>${tgl(kini)}` : `<b>${belum} barang belum dicek hari ini</b>${cek[0] ? "Paling lama dicek " + tgl(cek[0]) : "Tekan tombol kuning setelah rak dicek"}`;
   $("saring").innerHTML = [["lewat", "Sudah expired"], ["dekat", `${batas} hari lagi atau kurang`], ["aman", "Masih lama"]].map(([k, t]) => `<button class="${k}" data-k="${k}" aria-pressed="${filter === k}"><b>${data.filter(x => jenis(x.sisa) === k).length}</b>${t}</button>`).join("");
   const q = $("cari").value.trim().toUpperCase();
   const tampil = data.filter(x => (filter === "semua" || jenis(x.sisa) === filter) && (!q || (x.sku + " " + x.desk).toUpperCase().includes(q)));
-  $("hasil").innerHTML = tampil.slice(0, 300).map(x => `<article class="brg"><div class="hari ${jenis(x.sisa)}">${x.sisa < 0 ? `lewat<b>${-x.sisa}</b>hari` : x.sisa === 0 ? "expired<br>hari ini" : `sisa<b>${x.sisa}</b>hari`}</div><div class="det"><strong class="tg">Expired ${tgl(x.exp)}</strong><span class="nm">${aman(x.desk)}</span><div class="jml"><span>SKU ${aman(x.sku)}, qty <b>${+x.qty}</b></span><button data-a="qty" data-i="${data.indexOf(x)}" aria-label="Ubah qty ${aman(x.desk)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-5L16 4l4 4L9 19zM13.500 6.500l4 4"/></svg></button></div>${x.dpi ? `<span class="tandadpi">Sudah DPI, qty ${+x.dpiQty}</span>` : ""}<div class="aksi"><button data-a="dpi" data-i="${data.indexOf(x)}">${x.dpi ? "Ubah DPI" : "DPI"}</button><button data-a="hapus" data-i="${data.indexOf(x)}">Hapus</button></div></div></article>`).join("")
+  $("hasil").innerHTML = tampil.slice(0, 300).map(x => `<article class="brg"><div class="hari ${jenis(x.sisa)}">${x.sisa < 0 ? `lewat<b>${-x.sisa}</b>hari` : x.sisa === 0 ? "expired<br>hari ini" : `sisa<b>${x.sisa}</b>hari`}</div><div class="det"><strong class="tg">Expired ${tgl(x.exp)}</strong><span class="nm">${aman(x.desk)}</span>${x.cek ? `<span>Dicek ${tgl(x.cek)}</span>` : ""}<div class="jml"><span>SKU ${aman(x.sku)}, qty <b>${+x.qty}</b></span><button data-a="qty" data-i="${data.indexOf(x)}" aria-label="Ubah qty ${aman(x.desk)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-5L16 4l4 4L9 19zM13.500 6.500l4 4"/></svg></button></div>${x.dpi ? `<span class="tandadpi">Sudah DPI, qty ${+x.dpiQty}</span>` : ""}<div class="aksi">${x.sisa <= batas || x.dpi ? `<button data-a="dpi" data-i="${data.indexOf(x)}">${x.dpi ? "Ubah DPI" : "DPI"}</button>` : ""}<button data-a="hapus" data-i="${data.indexOf(x)}">Hapus</button></div></div></article>`).join("")
     + (tampil.length > 300 ? `<p class="kosong">Menampilkan 300 dari ${tampil.length}. Pakai pencarian untuk yang lain.</p>` : "") || `<p class="kosong">Tidak ada barang yang cocok.</p>`;
 }
 $("saring").onclick = e => { const b = e.target.closest("button"); if (b) { filter = filter === b.dataset.k ? "semua" : b.dataset.k; gambar(); } };
 $("cari").oninput = gambar;
+$("refresh").onclick = () => {
+  const store = $("store").value;
+  tanya("Semua barang sudah dicek?", `Tanggal cek ${data.length} barang di toko ${store} akan diubah menjadi hari ini, ${tgl(hariIni())}. Qty dan tanggal expired tidak berubah.`, [["Ya, perbarui tanggal cek", async () => {
+    $("refresh").disabled = true; pesanDaftar("Memperbarui tanggal cek…");
+    try {
+      const r = await api({ action: "cekSemua", store }, true); if (!r.ok) throw new Error(r.pesan);
+      catatUbahan(store, r.data); if (store === $("store").value && halaman === "daftar") { data = sisakan(r.data); gambar(); pesanDaftar(`Tanggal cek ${r.jumlah} barang sudah diperbarui.`); }
+    } catch (err) { pesanDaftar(""); tanya("Belum diperbarui", err.message, [["Tutup"]]); }
+    finally { $("refresh").disabled = false; }
+  }], ["Batal"]]);
+};
 $("hasil").onclick = e => {
   const x = data[e.target.dataset?.i], store = $("store").value; if (!x) return;
   if (e.target.dataset.a === "dpi") return bukaDpi(x, store);
@@ -529,7 +545,7 @@ $("usimpan").onclick = async () => {
     const r = await api({ ...(baru ? { action: "simpan", mode: "ganti", qty: baru } : { action: "hapus" }), store, sku: x.sku, exp: x.exp, qtyLama: x.qty }, true);
     if (r.berubah) { x.qty = r.qty; isiUbah(); tundaMuat = true; throw new Error(`Qty baru saja diubah dari HP lain menjadi ${r.qty}. Isi lagi, lalu simpan.`); }
     if (!r.ok) throw new Error(r.pesan);
-    if (baru) { x.qty = baru; if (x.dpi && baru > x.dpiQty) x.dpi = false; }
+    if (baru) { x.qty = baru; x.cek = hariIni(); if (x.dpi && baru > x.dpiQty) x.dpi = false; }
     simpanPerubahan(x, store, !baru);
     $("ubah").close();
   } catch (err) { $("ubgalat").textContent = err.message; }
@@ -562,7 +578,7 @@ $("dsimpan").onclick = () => { const q = +$("dqty").value, m = barangDpi.x.qty; 
 $("dbatal").onclick = () => kirimDpi(0); $("dtutup").onclick = () => $("dpi").close();
 
 // ---------- Versi baru dipakai otomatis, tanpa menunggu simpanan browser habis ----------
-const VERSI = "2026-12-24.1";
+const VERSI = "2026-12-24.3";
 async function cekVersi() {
   if (contoh) return;
   try {
