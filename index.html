@@ -50,7 +50,7 @@ nav button{height:52px;border-radius:12px;font-weight:700;font-size:17px;display
 nav button[aria-current=page]{background:var(--kuning)}nav svg{width:22px;height:22px}
 .saring{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
 .saring button{border-radius:12px;padding:10px 4px;background:#fff;font-size:14px;border:2.5px solid transparent;line-height:1.25}
-.saring b{display:block;font-size:28px;line-height:1.1}.saring [aria-pressed=true]{border-color:var(--tinta)}
+.saring b{display:block;font-size:28px;line-height:1.1}.saring small{font-size:15px;font-weight:700}.saring [aria-pressed=true]{border-color:var(--tinta)}
 .saring .lewat{background:#fbd5d2}.saring .dekat{background:var(--oranye)}.saring .aman{background:#dff1e3}
 .brg{background:#fff;border-radius:12px;margin-top:8px;display:grid;grid-template-columns:86px 1fr;overflow:hidden}
 .hari{display:grid;place-content:center;text-align:center;font-size:13px;line-height:1.2;font-weight:600;padding:8px 4px;background:#dff1e3}
@@ -372,7 +372,7 @@ function gambar() {
   $("saring").hidden = $("cari").hidden = $("pantau").hidden = false;
   const cek = data.map(x => x.cek || "").sort(), kini = hariIni(), belum = data.filter(x => x.cek !== kini).length;
   $("tglpantau").innerHTML = !belum ? `<b>Semua sudah dicek hari ini</b>${tgl(kini)}` : `<b>${belum} barang belum dicek hari ini</b>${cek[0] ? "Paling lama dicek " + tgl(cek[0]) : "Tekan tombol kuning setelah rak dicek"}`;
-  $("saring").innerHTML = [["lewat", "Sudah expired"], ["dekat", `${batas} hari lagi atau kurang`], ["aman", "Masih lama"]].map(([k, t]) => `<button class="${k}" data-k="${k}" aria-pressed="${filter === k}"><b>${data.filter(x => jenis(x.sisa) === k).length}</b>${t}</button>`).join("");
+  $("saring").innerHTML = [["lewat", "Sudah expired"], ["dekat", `H-${batas} AJUKAN DPI`], ["aman", `DI ATAS H-${batas}`]].map(([k, t]) => `<button class="${k}" data-k="${k}" aria-pressed="${filter === k}"><b>${data.filter(x => jenis(x.sisa) === k).length} <small>SKU</small></b>${t}</button>`).join("");
   const q = $("cari").value.trim().toUpperCase();
   const tampil = data.filter(x => (filter === "semua" || jenis(x.sisa) === filter) && (!q || (x.sku + " " + x.desk).toUpperCase().includes(q)));
   $("hasil").innerHTML = tampil.slice(0, 300).map(x => `<article class="brg"><div class="hari ${jenis(x.sisa)}">${x.sisa < 0 ? `lewat<b>${-x.sisa}</b>hari` : x.sisa === 0 ? "expired<br>hari ini" : `sisa<b>${x.sisa}</b>hari`}</div><div class="det"><strong class="tg">Expired ${tgl(x.exp)}</strong><span class="nm">${aman(x.desk)}</span>${x.cek ? `<span>Dicek ${tgl(x.cek)}</span>` : ""}<div class="jml"><span>SKU ${aman(x.sku)}, qty <b>${+x.qty}</b></span><button data-a="qty" data-i="${data.indexOf(x)}" aria-label="Ubah qty ${aman(x.desk)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-5L16 4l4 4L9 19zM13.500 6.500l4 4"/></svg></button></div>${x.dpi ? `<span class="tandadpi">Sudah DPI, qty ${+x.dpiQty}</span>` : ""}<div class="aksi">${x.sisa <= batas || x.dpi ? `<button data-a="dpi" data-i="${data.indexOf(x)}">${x.dpi ? "Ubah DPI" : "DPI"}</button>` : ""}<button data-a="hapus" data-i="${data.indexOf(x)}">Hapus</button></div></div></article>`).join("")
@@ -578,7 +578,7 @@ $("dsimpan").onclick = () => { const q = +$("dqty").value, m = barangDpi.x.qty; 
 $("dbatal").onclick = () => kirimDpi(0); $("dtutup").onclick = () => $("dpi").close();
 
 // ---------- Versi baru dipakai otomatis, tanpa menunggu simpanan browser habis ----------
-const VERSI = "2026-12-24.3";
+const VERSI = "2026-12-24.5";
 async function cekVersi() {
   if (contoh) return;
   try {
