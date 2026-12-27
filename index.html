@@ -37,6 +37,9 @@ input::-webkit-date-and-time-value{text-align:left}
 .ket{margin:9px 0 0;font-size:13px;color:#57534e;overflow-wrap:anywhere}.ket:empty{display:none}
 #email:not(:empty){border-top:1px dashed var(--putus);padding-top:12px;margin-top:12px}
 .ket b{color:var(--tinta);font-weight:600}#email b{font-weight:400;color:inherit}.galat{color:var(--merah);font-weight:600}
+main.terkunci #input,main.terkunci #daftar,main.terkunci #upload{display:none!important}
+#email{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 6px}#email span{font-size:12.5px}#email:empty{display:none}#email button{position:relative;border:1px dashed #bfbab6;border-radius:8px;background:#fff;padding:5px 10px;font-size:12.5px;font-weight:600}#email button::after{content:"";position:absolute;inset:-8px}
+#masuk{border-top:1px dashed var(--putus);margin-top:14px;padding-top:14px}#mata{position:absolute;right:1px;top:1px;width:50px;height:44px;display:grid;place-items:center;color:#57534e}#mata svg{width:22px;height:22px}#mata[aria-pressed=true] .coret{display:none}#pw::placeholder{font-weight:400}
 .bar{display:grid;grid-template-columns:1fr 52px;gap:8px}.isian{position:relative}.isian input{padding-right:56px;font-weight:600}
 #bscan{position:absolute;right:1px;top:1px;width:50px;height:44px;display:grid;place-items:center}#bscan svg{width:25px;height:25px}
 #enter,.qty button{height:46px;border-radius:9px;border:1px dashed var(--putus);background:#fff;display:grid;place-items:center}#enter svg{width:22px;height:22px}
@@ -118,8 +121,9 @@ nav i{width:auto;height:auto}nav svg{width:20px;height:20px}
 nav button[aria-current=page]{background:var(--kuning);color:var(--tinta)}nav [aria-current=page] i,body.uji #n-uji i{background:none}#contoh{font-size:14.5px}#contoh b{display:inline;font-size:15px}
 label,.judul,.pisah{font-size:12.5px}.langkah{padding:22px 24px;margin-top:22px;border-radius:15px}
 input,select,#enter,.qty button{height:54px}input,select{font-size:18px;padding:0 18px}input::placeholder{font-size:17px}select{padding-right:48px;background-position:right 16px center}
-#l-store{display:grid;grid-template-columns:auto 340px 1fr;align-items:center;gap:22px;padding:16px 24px}#l-store label{margin:0}#store{height:48px}
-#email,#email:not(:empty){margin:0;padding:0 0 0 22px;border-top:0;border-left:1px dashed var(--putus);font-size:15.5px;line-height:32px}#email:empty{display:none}
+#l-store{display:grid;grid-template-columns:auto minmax(170px,300px) 1fr;align-items:center;gap:22px;padding:16px 24px}#l-store label{margin:0}#store{height:48px}
+#email:not(:empty){margin:0;padding:0 0 0 22px;border-top:0;border-left:1px dashed var(--putus);font-size:15.5px;line-height:32px}#email:empty{display:none}#email button{font-size:14px;padding:4px 16px}#email span{font-size:15.5px}
+#masuk{margin:0;padding:0 0 0 22px;border-top:0;border-left:1px dashed var(--putus);display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}#masuk .isian{flex:1 1 150px;max-width:300px}#pw{height:48px}#mata{height:46px;width:60px}#masuk .utama{width:auto;min-height:48px;margin:0;padding:0 26px;font-size:16px}#pgalat{margin:0;flex-basis:100%}
 .ket{font-size:15px}
 #input:not([hidden]){display:grid;grid-template-columns:1fr 1fr;column-gap:22px}#l-sku,#input>.galat,#simpan,#tglcek{grid-column:1/-1}
 .bar{grid-template-columns:1fr 84px;gap:12px}.isian input{padding-right:76px}#bscan{width:68px;height:52px}#bscan svg{width:30px;height:30px}
@@ -147,7 +151,11 @@ dialog{width:460px;padding:28px}dialog h2{font-size:22px}#lambat{bottom:104px;fo
 
 <main class="isi">
 <div class="langkah" id="l-store"><label for="store">Kode store</label>
-  <select id="store"><option value="">Pilih toko…</option></select><p class="ket" id="email"></p></div>
+  <select id="store"><option value="">Pilih toko…</option></select><p class="ket" id="email"></p>
+  <form id="masuk" autocomplete="off" hidden><label for="pw" id="lpw">Password toko</label>
+    <div class="isian"><input id="pw" type="password" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="Ketik password"><button type="button" id="mata" aria-label="Lihat password" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/><path class="coret" d="M4 4l16 16"/></svg></button></div>
+    <button class="utama" id="bmasuk">Masuk</button><p class="ket galat" id="pgalat" role="alert"></p></form></div>
+<p class="kosong" id="minta"></p>
 
 <form id="input" novalidate autocomplete="off">
 <div class="langkah" id="l-sku"><label for="sku">Barcode</label>
@@ -209,7 +217,7 @@ dialog{width:460px;padding:28px}dialog h2{font-size:22px}#lambat{bottom:104px;fo
 <script>
 {
 const $ = id => document.getElementById(id), API = (window.API_URL || "").trim(), contoh = !API;
-let toko = window.TOKO_AWAL || [], batas = 35, batas2 = 3, data = [], filter = "semua", halaman = "input", idKirim = null, urutanSku = 0, urutanList = 0, bunyi;
+let toko = window.TOKO_AWAL || [], batas = 35, batas2 = 3, data = [], filter = "semua", halaman = "input", idKirim = null, sandi = (() => { try { return JSON.parse(sessionStorage.getItem("sandi")) || {} } catch { return {} } })(), urutanSku = 0, urutanList = 0, bunyi;
 const ingat = { get: k => { try { return localStorage.getItem(k) } catch { return null } }, set: (k, v) => { try { localStorage.setItem(k, v) } catch {} } };
 const aman = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt()};`);
 const hariIni = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
@@ -225,6 +233,7 @@ const isiContoh = [["2000001", "SPRAY 7F HY1020", 4, -3], ["2000004", "WASHI TAP
   .map(([sku, desk, qty, n]) => ({ sku, desk, qty, exp: plus(n) }));
 async function apiContoh(d) {
   await new Promise(r => setTimeout(r, 250));
+  if (d.action === "masuk") { const t = toko.find(t => t.kode === d.store); return !t.nomor || t.nomor === d.pw.toUpperCase() ? { ok: true, email: t.email || "" } : { ok: false, kunci: true, pesan: "Password salah." }; }
   if (d.action === "sku") return { ok: true, desk: isiContoh.find(x => x.sku === d.sku)?.desk || "" };
   if (d.action === "list") return { ok: true, batas, data: isiContoh.map(x => ({ ...x, sisa: selisih(x.exp) })).sort((a, b) => a.sisa - b.sisa) };
   if (d.action === "simpan") {
@@ -249,11 +258,13 @@ async function apiContoh(d) {
 let menunggu = 0;
 async function api(d, kirim, diam) {
   if (contoh) return apiContoh(d);
+  if (d.store && d.pw === undefined) d = { ...d, pw: sandi[d.store]?.pw || "" };
   const stop = new AbortController(), jam = setTimeout(() => stop.abort(), 60000), lambat = diam ? 0 : setTimeout(() => $("lambat").hidden = false, 7000); if (!diam) menunggu++;
   try {
     const r = kirim ? await fetch(API, { method: "POST", body: JSON.stringify(d), signal: stop.signal })
       : await fetch(API + "?" + new URLSearchParams(d), { cache: "no-store", signal: stop.signal });
     const j = await r.json();
+    if (j.kunci && d.action !== "masuk") { kunciToko(d.store); j.pesan = `Password toko ${d.store} perlu dimasukkan lagi.`; }
     if (/Perintah tidak dikenal/.test(j.pesan)) j.pesan = "Kode Apps Script belum versi terbaru. Pasang Code.gs yang baru, lalu Deploy dengan New version.";
     return j;
   } catch { throw new Error(stop.signal.aborted ? "Google terlalu lama menjawab. Tekan lagi, data tidak akan tercatat dua kali." : "Tidak tersambung. Cek internet lalu coba lagi."); }
@@ -278,26 +289,48 @@ const berjalan = {};
 // Daftar yang diminta sebelum ada perubahan tidak dipakai, supaya barang yang baru dihapus tidak muncul lagi.
 function ambilDaftar(store) {
   const kunci = store + ubahan, saat = ubahan;
-  return berjalan[kunci] ||= api({ action: "list", store }, false, !!daftarHP(store) || halaman !== "daftar").then(r => {
+  return berjalan[kunci] ||= api({ action: "list", store }, true, !!daftarHP(store) || halaman !== "daftar").then(r => {
     if (!r.ok) throw new Error(r.pesan);
     if (saat !== ubahan) return ambilDaftar(store);
     batas = r.batas || batas; batas2 = r.batas2dmp ?? batas2; ingatDaftar(store, r.data); return r.data;
   }).finally(() => delete berjalan[kunci]);
 }
-const siapkanDaftar = () => { const s = $("store").value; if (s) ambilDaftar(s).catch(() => {}); };
+const siapkanDaftar = () => { const s = $("store").value; if (s && sandi[s]) ambilDaftar(s).catch(() => {}); };
 
 // ---------- Toko ----------
 function isiToko() {
   const pilih = $("store").value || ingat.get("store") || "";
-  $("store").innerHTML = `<option value="">Pilih toko…</option>` + toko.map(t => `<option value="${aman(t.kode)}">${aman(t.kode)}${t.nomor ? " · " + aman(t.nomor) : ""}</option>`).join("");
+  $("store").innerHTML = `<option value="">Pilih toko…</option>` + toko.map(t => `<option value="${aman(t.kode)}">${aman(t.kode)}</option>`).join("");
   $("store").value = toko.some(t => t.kode === pilih) ? pilih : "";
   tampilEmail();
 }
+// Password diingat selama website terbuka. Setelah ditutup atau ditekan Kunci, harus dimasukkan lagi.
+function simpanSandi() { try { sessionStorage.setItem("sandi", JSON.stringify(sandi)); } catch {} }
+function kunciToko(store) { if (!sandi[store]) return; delete sandi[store]; simpanSandi(); if (store === $("store").value) { document.querySelectorAll("dialog[open]").forEach(d => d.close()); tampilEmail(); } }
 function tampilEmail() {
-  const t = toko.find(t => t.kode === $("store").value);
-  $("email").innerHTML = t ? `Email pengingat: <b>${aman(t.email)}</b>` : "";
+  const s = $("store").value, buka = sandi[s];
+  document.querySelector("main").classList.toggle("terkunci", !buka);
+  if (!buka) { data = []; $("hasil").innerHTML = ""; }
+  $("masuk").hidden = !s || !!buka; $("minta").hidden = !!s; $("minta").textContent = "Pilih kode store dulu, lalu masukkan password-nya.";
+  if ($("masuk").dataset.toko !== s || buka) { $("pw").value = ""; $("pgalat").textContent = ""; } $("masuk").dataset.toko = s; $("lpw").textContent = `Password toko ${s}`;
+  $("email").innerHTML = buka ? `<span>Email pengingat: <b>${aman(buka.email)}</b></span><button type="button" id="kunci">Kunci</button>` : "";
 }
-$("store").onchange = () => { ingat.set("store", $("store").value); $("l-store").classList.remove("salah"); idKirim = null; tampilEmail(); halaman === "daftar" ? muat() : siapkanDaftar(); if (halaman === "upload" && unggahan) periksa(); };
+$("email").onclick = e => { if (e.target.id === "kunci") kunciToko($("store").value); };
+$("mata").onclick = () => { const l = $("pw").type === "password"; $("pw").type = l ? "text" : "password"; $("mata").setAttribute("aria-pressed", l); $("pw").focus(); };
+$("masuk").onsubmit = async e => {
+  e.preventDefault();
+  const store = $("store").value, pw = $("pw").value.replace(/\s+/g, "").toUpperCase();
+  if (!pw) return $("pgalat").textContent = "Password masih kosong.";
+  $("bmasuk").disabled = $("store").disabled = true; $("bmasuk").textContent = "Memeriksa…"; $("pgalat").textContent = "";
+  try {
+    const r = await api({ action: "masuk", store, pw }, true);
+    if (!r.ok) throw new Error(r.kunci ? "Password salah. Coba lagi." : r.pesan);
+    sandi[store] = { pw, email: r.email }; simpanSandi(); $("pw").blur(); tampilEmail();
+    halaman === "daftar" ? muat() : siapkanDaftar(); if (halaman === "upload" && unggahan) periksa();
+  } catch (err) { $("pgalat").textContent = err.message; $("pw").select(); }
+  finally { $("bmasuk").disabled = $("store").disabled = false; $("bmasuk").textContent = "Masuk"; }
+};
+$("store").onchange = () => { ingat.set("store", $("store").value); $("l-store").classList.remove("salah"); idKirim = null; tampilEmail(); if (!sandi[$("store").value]) { ++urutanList; ++urutanCek; if (unggahan) $("pratinjau").innerHTML = ""; if ($("store").value) $("pw").focus(); return; } halaman === "daftar" ? muat() : siapkanDaftar(); if (halaman === "upload" && unggahan) periksa(); };
 
 // ---------- Form ----------
 const bersih = s => s.toUpperCase().replace(/[^A-Z0-9\-._\/]/g, "");
@@ -412,6 +445,7 @@ let tundaMuat = false;
 const pesanDaftar = t => { $("segar").textContent = t; $("segar").hidden = !t; };
 async function muat() {
   const store = $("store").value, no = ++urutanList; tundaMuat = false; pesanDaftar("");
+  if (!sandi[store]) { data = []; $("hasil").innerHTML = ""; return; }
   if (!store) { data = []; $("saring").hidden = $("cari").parentNode.hidden = $("pisah").hidden = $("pantau").hidden = true; return $("hasil").innerHTML = `<p class="kosong">Pilih kode store dulu di atas.</p>`; }
   const ada = daftarHP(store);
   if (ada) { data = sisakan(ada); gambar(); pesanDaftar("Memperbarui…"); }
@@ -654,7 +688,7 @@ $("dbatal").onclick = () => kirimDpi(0); $("dtutup").onclick = () => $("dpi").cl
 $("d2dmp").onclick = () => bukaDpi(barangDpi.x, barangDpi.store, true);
 
 // ---------- Versi baru dipakai otomatis, tanpa menunggu simpanan browser habis ----------
-const VERSI = "2026-12-25.8";
+const VERSI = "2026-12-27.1";
 async function cekVersi() {
   if (contoh) return;
   try {
