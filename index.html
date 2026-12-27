@@ -217,7 +217,7 @@ dialog{width:460px;padding:28px}dialog h2{font-size:22px}#lambat{bottom:104px;fo
 <script>
 {
 const $ = id => document.getElementById(id), API = (window.API_URL || "").trim(), contoh = !API;
-let toko = window.TOKO_AWAL || [], batas = 35, batas2 = 3, data = [], filter = "semua", halaman = "input", idKirim = null, sandi = (() => { try { return JSON.parse(sessionStorage.getItem("sandi")) || {} } catch { return {} } })(), urutanSku = 0, urutanList = 0, bunyi;
+let toko = window.TOKO_AWAL || [], batas = 35, batas2 = 3, data = [], filter = "semua", halaman = "input", idKirim = null, sandi = {}, urutanSku = 0, urutanList = 0, bunyi;
 const ingat = { get: k => { try { return localStorage.getItem(k) } catch { return null } }, set: (k, v) => { try { localStorage.setItem(k, v) } catch {} } };
 const aman = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt()};`);
 const hariIni = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
@@ -264,7 +264,7 @@ async function api(d, kirim, diam) {
     const r = kirim ? await fetch(API, { method: "POST", body: JSON.stringify(d), signal: stop.signal })
       : await fetch(API + "?" + new URLSearchParams(d), { cache: "no-store", signal: stop.signal });
     const j = await r.json();
-    if (j.kunci && d.action !== "masuk") { kunciToko(d.store); j.pesan = `Password toko ${d.store} perlu dimasukkan lagi.`; }
+    if (j.kunci && d.action !== "masuk" && (!sandi[d.store] || sandi[d.store].pw === d.pw)) { kunciToko(d.store); j.pesan = `Password toko ${d.store} perlu dimasukkan lagi.`; }
     if (/Perintah tidak dikenal/.test(j.pesan)) j.pesan = "Kode Apps Script belum versi terbaru. Pasang Code.gs yang baru, lalu Deploy dengan New version.";
     return j;
   } catch { throw new Error(stop.signal.aborted ? "Google terlalu lama menjawab. Tekan lagi, data tidak akan tercatat dua kali." : "Tidak tersambung. Cek internet lalu coba lagi."); }
@@ -304,15 +304,14 @@ function isiToko() {
   $("store").value = toko.some(t => t.kode === pilih) ? pilih : "";
   tampilEmail();
 }
-// Password diingat selama website terbuka. Setelah ditutup atau ditekan Kunci, harus dimasukkan lagi.
-function simpanSandi() { try { sessionStorage.setItem("sandi", JSON.stringify(sandi)); } catch {} }
-function kunciToko(store) { if (!sandi[store]) return; delete sandi[store]; simpanSandi(); if (store === $("store").value) { document.querySelectorAll("dialog[open]").forEach(d => d.close()); tampilEmail(); } }
+// Password tidak disimpan di HP. Pindah menu, ganti toko, tekan Kunci, atau lama ditinggal: harus dimasukkan lagi.
+function kunciToko(store) { if (!sandi[store]) return; delete sandi[store]; if (store === $("store").value) { document.querySelectorAll("dialog[open]").forEach(d => d.close()); tampilEmail(); } }
 function tampilEmail() {
   const s = $("store").value, buka = sandi[s];
   document.querySelector("main").classList.toggle("terkunci", !buka);
   if (!buka) { data = []; $("hasil").innerHTML = ""; }
   $("masuk").hidden = !s || !!buka; $("minta").hidden = !!s; $("minta").textContent = "Pilih kode store dulu, lalu masukkan password-nya.";
-  if ($("masuk").dataset.toko !== s || buka) { $("pw").value = ""; $("pgalat").textContent = ""; } $("masuk").dataset.toko = s; $("lpw").textContent = `Password toko ${s}`;
+  if ($("masuk").dataset.toko !== s || buka) { $("pw").type = "password"; $("mata").setAttribute("aria-pressed", "false"); $("pw").value = ""; $("pgalat").textContent = ""; } $("masuk").dataset.toko = s; $("lpw").textContent = `Password toko ${s}`;
   $("email").innerHTML = buka ? `<span>Email pengingat: <b>${aman(buka.email)}</b></span><button type="button" id="kunci">Kunci</button>` : "";
 }
 $("email").onclick = e => { if (e.target.id === "kunci") kunciToko($("store").value); };
@@ -325,12 +324,12 @@ $("masuk").onsubmit = async e => {
   try {
     const r = await api({ action: "masuk", store, pw }, true);
     if (!r.ok) throw new Error(r.kunci ? "Password salah. Coba lagi." : r.pesan);
-    sandi[store] = { pw, email: r.email }; simpanSandi(); $("pw").blur(); tampilEmail();
+    sandi = { [store]: { pw, email: r.email } }; $("pw").blur(); tampilEmail();
     halaman === "daftar" ? muat() : siapkanDaftar(); if (halaman === "upload" && unggahan) periksa();
   } catch (err) { $("pgalat").textContent = err.message; $("pw").select(); }
   finally { $("bmasuk").disabled = $("store").disabled = false; $("bmasuk").textContent = "Masuk"; }
 };
-$("store").onchange = () => { ingat.set("store", $("store").value); $("l-store").classList.remove("salah"); idKirim = null; tampilEmail(); if (!sandi[$("store").value]) { ++urutanList; ++urutanCek; if (unggahan) $("pratinjau").innerHTML = ""; if ($("store").value) $("pw").focus(); return; } halaman === "daftar" ? muat() : siapkanDaftar(); if (halaman === "upload" && unggahan) periksa(); };
+$("store").onchange = () => { ingat.set("store", $("store").value); $("l-store").classList.remove("salah"); idKirim = null; sandi = {}; tampilEmail(); if (!sandi[$("store").value]) { ++urutanList; ++urutanCek; if (unggahan) $("pratinjau").innerHTML = ""; if ($("store").value) $("pw").focus(); return; } halaman === "daftar" ? muat() : siapkanDaftar(); if (halaman === "upload" && unggahan) periksa(); };
 
 // ---------- Form ----------
 const bersih = s => s.toUpperCase().replace(/[^A-Z0-9\-._\/]/g, "");
@@ -435,10 +434,11 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) hala
 
 // ---------- Daftar ----------
 function pindah(h) {
-  halaman = h; $("input").hidden = h !== "input"; $("daftar").hidden = h !== "daftar"; $("upload").hidden = h !== "upload";
+  if (h !== halaman) { sandi = {}; ++urutanList; ++urutanCek; $("pratinjau").innerHTML = ""; }
+  halaman = h; tampilEmail(); $("input").hidden = h !== "input"; $("daftar").hidden = h !== "daftar"; $("upload").hidden = h !== "upload";
   for (const x of ["input", "upload", "daftar"]) h === x ? $("n-" + x).setAttribute("aria-current", "page") : $("n-" + x).removeAttribute("aria-current");
   $("sub").textContent = h === "input" ? "Catat barang yang punya tanggal expired" : h === "upload" ? "Masukkan banyak barang sekaligus dari file" : "Yang paling dekat expired ada di atas";
-  scrollTo(0, 0); if (h === "daftar") muat();
+  scrollTo(0, 0); if (!sandi[$("store").value]) { if ($("store").value) $("pw").focus(); } else if (h === "daftar") muat();
 }
 $("n-upload").onclick = () => pindah("upload"); $("n-input").onclick = () => pindah("input"); $("n-daftar").onclick = () => pindah("daftar");
 let tundaMuat = false;
@@ -589,6 +589,7 @@ const kotakSalah = u => u.salah.length ? `<div class="masalah"><b>${u.salah.leng
 async function periksa() {
   const u = unggahan, store = $("store").value, no = ++urutanCek;
   if (!u.data.length) return $("pratinjau").innerHTML = kotakSalah(u);
+  if (store && !sandi[store]) return; // dilanjutkan setelah password benar
   if (!store) { $("l-store").classList.add("salah"); $("l-store").scrollIntoView({ block: "center" }); return $("pratinjau").innerHTML = `<p class="kosong">File ${aman(u.nama)} sudah terbaca. Pilih kode store di atas dulu.</p>`; }
   $("pratinjau").innerHTML = `<p class="kosong">Mencocokkan dengan data master…</p>`;
   try {
@@ -688,7 +689,7 @@ $("dbatal").onclick = () => kirimDpi(0); $("dtutup").onclick = () => $("dpi").cl
 $("d2dmp").onclick = () => bukaDpi(barangDpi.x, barangDpi.store, true);
 
 // ---------- Versi baru dipakai otomatis, tanpa menunggu simpanan browser habis ----------
-const VERSI = "2026-12-27.1";
+const VERSI = "2026-12-27.3";
 async function cekVersi() {
   if (contoh) return;
   try {
@@ -699,7 +700,12 @@ async function cekVersi() {
   } catch {}
 }
 cekVersi();
-document.addEventListener("visibilitychange", () => { if (!document.hidden) cekVersi(); });
+let ditinggal = 0;
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) return ditinggal = Date.now();
+  if (Date.now() - ditinggal > 120000 && !menunggu) kunciToko($("store").value); // ditinggal lebih dari 2 menit
+  cekVersi();
+});
 
 // Zoom dikunci. iPhone mengabaikan user-scalable=no, jadi gerakan dua jari juga ditahan di sini.
 for (const j of ["gesturestart", "gesturechange"]) document.addEventListener(j, e => e.preventDefault(), { passive: false });
