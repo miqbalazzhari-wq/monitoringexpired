@@ -208,11 +208,11 @@ dialog{width:480px;padding:28px}dialog h2{font-size:39px}dialog p{font-size:18px
   <div id="kamgagal" hidden><p id="kampesan"></p><label for="fotoscan">Foto barcode</label><input id="fotoscan" type="file" accept="image/*" capture="environment"></div>
   <div class="bawah"><button id="ganti" hidden>Ganti kamera</button><button id="tutupkam">Tutup, ketik manual</button></div></div>
 
-<script src="config.js?v=2026-12-27.6"></script><script src="zxing.js"></script><script src="scanner.js?v=2026-12-27.6"></script>
+<script src="config.js?v=2026-12-27.7"></script><script src="zxing.js"></script><script src="scanner.js?v=2026-12-27.7"></script>
 <script>
 {
 const $ = id => document.getElementById(id), API = (window.API_URL || "").trim(), contoh = !API;
-let toko = window.TOKO_AWAL || [], batas = 35, batas2 = 3, data = [], filter = "semua", halaman = "input", idKirim = null, sandi = {}, urutanSku = 0, urutanList = 0, bunyi;
+let toko = window.TOKO_AWAL || [], batas = 35, batas2 = 3, batasUp = 60, data = [], filter = "semua", halaman = "input", idKirim = null, sandi = {}, urutanSku = 0, urutanList = 0, bunyi;
 const ingat = { get: k => { try { return localStorage.getItem(k) } catch { return null } }, set: (k, v) => { try { localStorage.setItem(k, v) } catch {} } };
 const aman = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt()};`);
 const hariIni = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
@@ -239,7 +239,7 @@ const isiContoh = [["2000001", "SPRAY 7F HY1020", 4, -3], ["2000004", "WASHI TAP
   .map(([sku, desk, qty, n]) => ({ sku, desk, qty, exp: plus(n) }));
 async function apiContoh(d) {
   await new Promise(r => setTimeout(r, 250));
-  if (d.action === "kabari") { const l = d.data.map(([k, e]) => isiContoh.find(x => x.sku === k && x.exp === e)).filter(Boolean); return { ok: true, dpi: l.filter(x => !x.dpi).length, dmp: l.filter(perlu2dmp).length }; }
+  if (d.action === "kabari") { const l = d.data.map(([k, e]) => isiContoh.find(x => x.sku === k && x.exp === e)).filter(Boolean); return { ok: true, up: d.up && isiContoh.filter(x => selisih(x.exp) > 0 && selisih(x.exp) <= 60).length, dpi: l.filter(x => !x.dpi && selisih(x.exp) <= batas).length, dmp: l.filter(perlu2dmp).length }; }
   if (d.action === "masuk") { const t = toko.find(t => t.kode === d.store); return !t.nomor || t.nomor === d.pw.toUpperCase() ? { ok: true, email: t.email || "" } : { ok: false, kunci: true, pesan: "Password salah." }; }
   if (d.action === "sku") return { ok: true, desk: isiContoh.find(x => x.sku === d.sku)?.desk || "" };
   if (d.action === "list") return { ok: true, batas, data: isiContoh.map(x => ({ ...x, sisa: selisih(x.exp) })).sort((a, b) => a.sisa - b.sisa) };
@@ -299,7 +299,7 @@ function ambilDaftar(store) {
   return berjalan[kunci] ||= api({ action: "list", store }, true, !!daftarHP(store) || halaman !== "daftar").then(r => {
     if (!r.ok) throw new Error(r.pesan);
     if (saat !== ubahan) return ambilDaftar(store);
-    batas = r.batas || batas; batas2 = r.batas2dmp ?? batas2; ingatDaftar(store, r.data); return r.data;
+    batas = r.batas || batas; batas2 = r.batas2dmp ?? batas2; batasUp = r.batasUp ?? batasUp; ingatDaftar(store, r.data); return r.data;
   }).finally(() => delete berjalan[kunci]);
 }
 const siapkanDaftar = () => { const s = $("store").value; if (s && sandi[s]) ambilDaftar(s).catch(() => {}); };
@@ -349,15 +349,16 @@ $("masuk").onsubmit = async e => {
   finally { $("bmasuk").disabled = $("kode").disabled = $("pw").disabled = false; $("bmasuk").textContent = "Sign In"; }
 };
 // Barang yang baru disubmit dan sudah H-35 (DPI) atau H-3 (2DMP) langsung diemail, tanpa membuat orang menunggu.
-async function kabari(store, barang, tulis) {
-  barang = barang.filter(([, exp]) => selisih(exp) <= batas);
+async function kabari(store, barang, tulis, up = true) {
+  barang = barang.filter(([, exp]) => selisih(exp) <= (up ? batasUp : batas));
   if (!barang.length) return;
-  const d = { action: "kabari", store, pw: sandi[store]?.pw || "", data: barang, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 10) };
+  const d = { action: "kabari", up, store, pw: sandi[store]?.pw || "", data: barang, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 10) };
   tulis?.("Mengirim email pengingat…");
   for (let i = 0; i < 2; i++) try {
     const r = await api(d, true, true);
     if (!r.ok) throw new Error(r.pesan);
-    return tulis?.(r.dpi || r.dmp ? `Email ${[r.dpi && "DPI", r.dmp && "2DMP"].filter(Boolean).join(" dan ")} sudah dikirim ke toko` : "");
+    const n = [r.dpi && "DPI", r.dmp && "2DMP", r.up && !r.nanti && `Upselling (${r.up} SKU)`].filter(Boolean).join(" dan ");
+    return tulis?.([n && `Email ${n} sudah dikirim ke toko.`, r.nanti && `Email Upselling (${r.up} SKU) digabung, dikirim sekitar 5 menit lagi.`].filter(Boolean).join(" "));
   } catch {}
   tulis?.("Data tersimpan, tetapi email belum terkirim. Barang tetap masuk email otomatis berikutnya.");
 }
@@ -723,7 +724,7 @@ async function kirimDpi(qty) {
   try {
     const r = await api({ action: dua ? "2dmp" : "dpi", store, sku: x.sku, exp: x.exp, qty }, true);
     if (!r.ok) throw new Error(/tidak dikenal/.test(r.pesan) ? "Code.gs di Google Sheet masih versi lama. Ganti dengan yang baru, lalu Deploy sebagai New version." : r.pesan);
-    if (dua) { x.dmp2 = r.dmp2; x.dmp2Qty = r.dmp2Qty; } else { x.dpi = r.dpi; x.dpiQty = r.dpiQty; } simpanPerubahan(x, store); $("dpi").close(); if (!dua && perlu2dmp(x)) kabari(store, [[x.sku, x.exp]]);
+    if (dua) { x.dmp2 = r.dmp2; x.dmp2Qty = r.dmp2Qty; } else { x.dpi = r.dpi; x.dpiQty = r.dpiQty; } simpanPerubahan(x, store); $("dpi").close(); if (!dua && perlu2dmp(x)) kabari(store, [[x.sku, x.exp]], null, false);
   } catch (err) { $("dgalat").textContent = err.message; }
   finally { tombol.forEach(i => $(i).disabled = false); $("dsimpan").textContent = tulisan; }
 }
@@ -732,7 +733,7 @@ $("dbatal").onclick = () => kirimDpi(0); $("dtutup").onclick = () => $("dpi").cl
 $("d2dmp").onclick = () => bukaDpi(barangDpi.x, barangDpi.store, true);
 
 // ---------- Versi baru dipakai otomatis, tanpa menunggu simpanan browser habis ----------
-const VERSI = "2026-12-27.6";
+const VERSI = "2026-12-27.7";
 async function cekVersi() {
   if (contoh) return;
   try {
@@ -758,6 +759,6 @@ $("contoh").hidden = !contoh;
 $("tglcek").textContent = `Tanggal cek otomatis: ${tgl(hariIni())}`;
 isiToko(); petunjuk();
 siapkanDaftar();
-if (!contoh) api({ action: "toko" }, false, true).then(r => { if (r.ok && r.toko.length) { toko = r.toko; batas = r.batas; batas2 = r.batas2dmp ?? batas2; isiToko(); } api({ action: "siap" }, false, true).catch(() => {}); }).catch(() => {});
+if (!contoh) api({ action: "toko" }, false, true).then(r => { if (r.ok && r.toko.length) { toko = r.toko; batas = r.batas; batas2 = r.batas2dmp ?? batas2; batasUp = r.batasUp ?? batasUp; isiToko(); } api({ action: "siap" }, false, true).catch(() => {}); }).catch(() => {});
 }
 </script></body></html>
