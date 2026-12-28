@@ -208,7 +208,7 @@ dialog{width:480px;padding:28px}dialog h2{font-size:39px}dialog p{font-size:18px
   <div id="kamgagal" hidden><p id="kampesan"></p><label for="fotoscan">Foto barcode</label><input id="fotoscan" type="file" accept="image/*" capture="environment"></div>
   <div class="bawah"><button id="ganti" hidden>Ganti kamera</button><button id="tutupkam">Tutup, ketik manual</button></div></div>
 
-<script src="config.js?v=2026-12-27.8"></script><script src="zxing.js"></script><script src="scanner.js?v=2026-12-27.8"></script>
+<script src="config.js?v=2026-12-28.1"></script><script src="zxing.js"></script><script src="scanner.js?v=2026-12-28.1"></script>
 <script>
 {
 const $ = id => document.getElementById(id), API = (window.API_URL || "").trim(), contoh = !API;
@@ -349,16 +349,16 @@ $("masuk").onsubmit = async e => {
   finally { $("bmasuk").disabled = $("kode").disabled = $("pw").disabled = false; $("bmasuk").textContent = "Sign In"; }
 };
 // Barang yang baru disubmit dan sudah H-35 (DPI) atau H-3 (2DMP) langsung diemail, tanpa membuat orang menunggu.
-async function kabari(store, barang, tulis, up = true) {
-  barang = barang.filter(([, exp]) => selisih(exp) <= (up ? batasUp : batas));
+async function kabari(store, barang, tulis) {
+  barang = barang.filter(([, exp]) => selisih(exp) <= batasUp);
   if (!barang.length) return;
-  const d = { action: "kabari", up, store, pw: sandi[store]?.pw || "", data: barang, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 10) };
+  const d = { action: "kabari", up: true, store, pw: sandi[store]?.pw || "", data: barang, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 10) };
   tulis?.("Mengirim email pengingat…");
   for (let i = 0; i < 2; i++) try {
     const r = await api(d, true, true);
     if (!r.ok) throw new Error(r.pesan);
-    const n = [r.dpi && "DPI", r.dmp && "2DMP", r.up && !r.nanti && `Upselling (${r.up} SKU)`].filter(Boolean).join(" dan ");
-    return tulis?.([n && `Email ${n} sudah dikirim ke toko.`, r.nanti && `Email Upselling (${r.up} SKU) digabung, dikirim sekitar 10 menit lagi.`].filter(Boolean).join(" "));
+    const n = [r.dpi && "DPI", r.dmp && "2DMP", r.up && `Upselling (${r.up} SKU)`].filter(Boolean).join(" dan ");
+    return tulis?.(n && (r.nanti ? `Email ${n} dikirim sekitar 10 menit lagi, digabung dengan input berikutnya.` : `Email ${n} sudah dikirim ke toko.`));
   } catch {}
   tulis?.("Data tersimpan, tetapi email belum terkirim. Barang tetap masuk email otomatis berikutnya.");
 }
@@ -724,7 +724,7 @@ async function kirimDpi(qty) {
   try {
     const r = await api({ action: dua ? "2dmp" : "dpi", store, sku: x.sku, exp: x.exp, qty }, true);
     if (!r.ok) throw new Error(/tidak dikenal/.test(r.pesan) ? "Code.gs di Google Sheet masih versi lama. Ganti dengan yang baru, lalu Deploy sebagai New version." : r.pesan);
-    if (dua) { x.dmp2 = r.dmp2; x.dmp2Qty = r.dmp2Qty; } else { x.dpi = r.dpi; x.dpiQty = r.dpiQty; } simpanPerubahan(x, store); $("dpi").close(); if (!dua && perlu2dmp(x)) kabari(store, [[x.sku, x.exp]], null, false);
+    if (dua) { x.dmp2 = r.dmp2; x.dmp2Qty = r.dmp2Qty; } else { x.dpi = r.dpi; x.dpiQty = r.dpiQty; } simpanPerubahan(x, store); $("dpi").close();
   } catch (err) { $("dgalat").textContent = err.message; }
   finally { tombol.forEach(i => $(i).disabled = false); $("dsimpan").textContent = tulisan; }
 }
@@ -733,7 +733,7 @@ $("dbatal").onclick = () => kirimDpi(0); $("dtutup").onclick = () => $("dpi").cl
 $("d2dmp").onclick = () => bukaDpi(barangDpi.x, barangDpi.store, true);
 
 // ---------- Versi baru dipakai otomatis, tanpa menunggu simpanan browser habis ----------
-const VERSI = "2026-12-27.8";
+const VERSI = "2026-12-28.1";
 async function cekVersi() {
   if (contoh) return;
   try {
